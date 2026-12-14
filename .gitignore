@@ -1,0 +1,13 @@
+.tools/
+.gradle/
+**/build/
+local.properties
+.idea/
+.kotlin/
+ChayBo-debug.apk
+
+# Local signing and environment files
+*.jks
+*.keystore
+keystore.properties
+.env*
