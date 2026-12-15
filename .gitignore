@@ -11,3 +11,5 @@ ChayBo-debug.apk
 *.keystore
 keystore.properties
 .env*
+*.apk
+*.apk.idsig

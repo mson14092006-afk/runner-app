@@ -35,6 +35,25 @@ class Tracker:Service(),LocationListener {
         live.value=state
     }
 
+    private fun celebrate(result:Run,total:Long) {
+        if(!notifications.areNotificationsEnabled())return
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return
+        val before=Progress(total-result.xp)
+        val after=Progress(total)
+        val name=character(owner() ?: "guest")
+        val title=if(after.level>before.level) "Chúc mừng $name lên cấp ${after.level}!" else "Chúc mừng $name nhận +${result.xp} XP!"
+        val info="+${result.xp} XP · ${after.current.name} · Tổng $total XP"
+        notifications.createNotificationChannel(NotificationChannel("rewards","XP và lên cấp",NotificationManager.IMPORTANCE_DEFAULT))
+        val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
+        val message=Notification.Builder(this,"rewards")
+            .setSmallIcon(R.drawable.ic_reward)
+            .setContentTitle(title).setContentText(info)
+            .setStyle(Notification.BigTextStyle().bigText(info))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build()
+        notifications.notify(result.id,2,message)
+    }
+
     private fun notification():Notification {
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,"running")
@@ -86,15 +105,22 @@ class Tracker:Service(),LocationListener {
                 val snapshot=state
                 scope.launch {
                     try {
-                        val result=withContext(Dispatchers.IO) {
+                        val (result,total)=withContext(Dispatchers.IO) {
                             val path=snapshot.path.joinToString("|") { segment ->
                                 segment.joinToString(";") { "${it.lat},${it.lon}" }
                             }
-                            Store.open(applicationContext).finish(run.copy(ms=snapshot.ms,meters=snapshot.meters),path)
+                            val dao=Store.open(applicationContext)
+                            val saved=dao.finish(run.copy(ms=snapshot.ms,meters=snapshot.meters),path)
+                            saved to dao.totalXp()
                         }
                         state=state.copy(result=result)
                         live.value=state
                         stopForeground(STOP_FOREGROUND_REMOVE)
+                        if(result.xp>0) try {
+                            celebrate(result,total)
+                        } catch(e:SecurityException) {
+                            android.util.Log.w("Tracker","Không có quyền gửi thông báo")
+                        }
                         stopSelf()
                     } catch(e:Exception) {
                         state=state.copy(saving=false,error="Chưa lưu được. Hãy thử kết thúc lại.")

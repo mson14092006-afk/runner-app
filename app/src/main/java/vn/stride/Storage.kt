@@ -23,6 +23,8 @@ abstract class Runs {
     abstract suspend fun path(id:String):String?
     @Query("SELECT COUNT(*) FROM Run WHERE day=:day AND ms>=:minimum")
     abstract suspend fun qualified(day:String,minimum:Long):Int
+    @Query("SELECT COALESCE(SUM(xp),0) FROM Run")
+    abstract suspend fun totalXp():Long
     @Query("SELECT MAX(meters) FROM Run")
     abstract suspend fun best():Double?
     @Insert abstract suspend fun insert(run:Run)
@@ -44,10 +46,12 @@ abstract class Runs {
 abstract class Store:RoomDatabase() {
     abstract fun runs():Runs
     companion object {
-        private var db:Store?=null
+        private val stores=mutableMapOf<String,Store>()
         @Synchronized fun open(context:Context):Runs {
-            val instance=db ?: Room.databaseBuilder(context.applicationContext,Store::class.java,"stride.db").build()
-            db=instance
+            val email=context.owner() ?: "guest"
+            val file=if(email=="guest") "stride.db" else java.util.UUID.nameUUIDFromBytes(email.toByteArray()).toString()+".db"
+            val instance=stores[file] ?: Room.databaseBuilder(context.applicationContext,Store::class.java,file).build()
+            stores[file]=instance
             return instance.runs()
         }
     }

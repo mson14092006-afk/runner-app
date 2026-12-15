@@ -50,6 +50,7 @@ class TrackerTest {
         assertEquals(2,Tracker.live.value!!.path.size)
         assertEquals(17.5,Tracker.live.value!!.meters,0.2)
         assertEquals(5000.0,Tracker.live.value!!.ms.toDouble(),20.0)
+        waitMs(600000)
         send("finish")
         send("finish")
         for(i in 1..200) {
@@ -58,6 +59,9 @@ class TrackerTest {
             waitMs(50)
         }
         assertNotNull(Tracker.live.value?.result)
+        val rewards=app.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.id==2 }
+        assertEquals(1,rewards.size)
+        assertTrue(rewards.single().notification.extras.getString("android.title")!!.contains("+20 XP"))
         controller.destroy()
         Tracker.live.value=null
     }

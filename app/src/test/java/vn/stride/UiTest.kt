@@ -14,6 +14,7 @@ class UiTest {
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
 
     @Test fun tabs() {
+        compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
         println(compose.onRoot().printToString())
         compose.onNodeWithText("Chưa có buổi chạy nào").assertIsDisplayed()
         compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
@@ -29,6 +30,7 @@ class UiTest {
     }
 
     @Test fun runningAndSummary() {
+        compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
         try {
             val sample=Live(ms=720000,meters=2000.0)
             Tracker.live.value=sample

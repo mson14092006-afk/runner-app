@@ -101,3 +101,76 @@ val Orange=Color(0xffd94b0c)
         .background(Cream,CircleShape).padding(horizontal=16.dp,vertical=5.dp),
         color=Orange,fontSize=18.sp,fontWeight=FontWeight.Bold)
 }
+
+private val badges=intArrayOf(R.drawable.badge0,R.drawable.badge1,R.drawable.badge2,R.drawable.badge3,R.drawable.badge4,R.drawable.badge5,R.drawable.badge6,R.drawable.badge7,R.drawable.badge8,R.drawable.badge9,R.drawable.badge10,R.drawable.badge11,R.drawable.badge12,R.drawable.badge13,R.drawable.badge14,R.drawable.badge15,R.drawable.badge16,R.drawable.badge17)
+private val colors=listOf(0xffeee6fe,0xfff4e4f1,0xfff9e4ec,0xfffdf0cd,0xffeae7fc,0xffefe6fc,0xfffbefd9)
+@Composable fun Emblem(index:Int,size:Dp) {
+    Image(androidx.compose.ui.res.painterResource(badges[index.coerceIn(0,17)]),null,Modifier.size(size))
+}
+@Composable fun BadgeGrid(p:Progress) {
+    p.badges.chunked(3).forEachIndexed { row,items ->
+        Row(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            repeat(3){ col ->
+                val b=items.getOrNull(col)
+                val i=row*3+col
+                if(b==null) Spacer(Modifier.weight(1f))
+                else Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .background(if(i<11) Leaf else Color(colors[(i-11).coerceAtMost(6)]))
+                    .then(if(b==p.current) Modifier.border(2.dp,Green,RoundedCornerShape(16.dp)) else Modifier)
+                    .padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Emblem(i,60.dp)
+                    Text(b.name,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Icon(if(p.level>=b.level) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
+                            if(p.level>=b.level)"Đã mở" else "Khóa",Modifier.size(13.dp))
+                        Text(" Cấp ${b.level}",fontSize=12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable fun Promotion(before:Progress,p:Progress,close:()->Unit){
+    val t=remember { Animatable(0f) }
+    LaunchedEffect(Unit){t.animateTo(4f,tween(4000,easing=LinearEasing))}
+    val sec=t.value
+    val purple=Color(0xff8043e4)
+    val unlock=p.current!=before.current
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Cream,Color(0xffeee6fc))))
+        .clickable(enabled=false){}.padding(12.dp).border(1.dp,Color(0xffdacdf5),RoundedCornerShape(26.dp))){
+        Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+            Text("DANH HIỆU CHẠY BỘ",color=purple,fontWeight=FontWeight.Bold)
+            Spacer(Modifier.height(24.dp))
+            Text(if(sec>1.2f)"CẤP ${p.level}" else " ",color=purple,fontWeight=FontWeight.Bold,fontSize=19.sp)
+            Box(Modifier.size(244.dp),contentAlignment=Alignment.Center){
+                Canvas(Modifier.fillMaxSize()){
+                    val sweep=360*(sec/1.05f).coerceAtMost(1f)
+                    repeat(3){i->
+                        val r=size.width*(.37f+i*.025f)
+                        drawCircle(purple.copy(.16f),r,style=Stroke(2f))
+                        if(sec<1.2f)drawArc(purple,-90f,sweep,false,center-Offset(r,r),Size(2*r,2*r),style=Stroke(5f))
+                    }
+                    repeat(32){i->
+                        val a=i*2.4f
+                        val r=size.width*(.24f+(sec-1.1f).coerceIn(0f,1f)*(.15f+i%6*.03f))
+                        if(sec>1.1f)drawCircle(if(i%4==0)Color(0xffffbb32) else purple.copy(((4-sec)/2).coerceIn(0f,1f)),(i%4+1).dp.toPx()/2,center+Offset(kotlin.math.cos(a)*r,kotlin.math.sin(a)*r))
+                    }
+                }
+                if(sec<1.2f) Column(horizontalAlignment=Alignment.CenterHorizontally){
+                    Text("CẤP",color=purple)
+                    Text((if(sec<.9f)before.level else p.level).toString(),fontWeight=FontWeight.Black,fontSize=76.sp,color=Green)
+                } else Box(Modifier.scale(((sec-1.2f)*4).coerceIn(.01f,1f))){
+                    Emblem(p.badges.indexOf(p.current),178.dp)
+                }
+            }
+            Text(if(sec<1.2f)"Hoàn thành buổi chạy" else if(unlock)"ĐÃ MỞ KHÓA" else "ĐÃ LÊN CẤP",color=purple,fontWeight=FontWeight.Bold)
+            Text(if(sec<1.2f)" " else p.current.name,fontSize=38.sp,fontWeight=FontWeight.Black,color=Green)
+            Text(if(sec<1.2f)" " else if(unlock)"Bạn đã đạt một danh hiệu mới" else "Bạn đã lên cấp ${p.level}")
+            Spacer(Modifier.height(30.dp))
+            Box(Modifier.height(60.dp).padding(horizontal=24.dp)){
+                if(sec>=2.35f) Button(close,Modifier.fillMaxSize(),shape=RoundedCornerShape(16.dp)){Text("Tiếp tục",fontSize=18.sp)}
+            }
+        }
+    }
+}

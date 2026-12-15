@@ -66,9 +66,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
 @Composable fun Rank(p:Progress, click:()->Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Leaf).clickable(onClick=click).padding(16.dp),
         verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.size(58.dp).border(3.dp,Color.White,CircleShape).background(Green,CircleShape),contentAlignment=Alignment.Center) {
-            Icon(if(p.level==1) Icons.Rounded.Spa else Icons.Rounded.DirectionsRun,null,Modifier.size(34.dp),Color.White)
-        }
+        Emblem(p.badges.indexOf(p.current),58.dp)
         Spacer(Modifier.width(14.dp))
         Column {
             Text("Cấp ${p.level} · ${p.current.name}",fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
@@ -78,9 +76,10 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
     }
 }
 
-@Composable fun Home(last:Run?,p:Progress,count:Int,tab:(Int)->Unit,start:()->Unit,open:(Run)->Unit) {
+@Composable fun Home(name:String,last:Run?,p:Progress,count:Int,tab:(Int)->Unit,start:()->Unit,open:(Run)->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Heading("Chạy bộ")
+        Text("Chào $name!",Modifier.padding(start=20.dp,end=20.dp,bottom=6.dp),fontSize=19.sp,color=Green,fontWeight=FontWeight.SemiBold)
         Box(Modifier.fillMaxWidth().height(245.dp)) {
             Landscape(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(174.dp))
             Column(Modifier.align(Alignment.TopCenter).clickable { tab(1) },horizontalAlignment=Alignment.CenterHorizontally) {
@@ -108,34 +107,20 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
     }
 }
 
-@Composable fun Profile(p:Progress) {
+@Composable fun Profile(p:Progress,account:String,logout:()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Heading("Danh hiệu")
+        Heading("Danh hiệu chạy bộ")
         Column(Modifier.padding(horizontal=16.dp)) {
             Rank(p) {}
-            Text("Tích lũy  ·  ${p.total} XP",Modifier.padding(vertical=12.dp),fontWeight=FontWeight.Bold,fontSize=19.sp)
+            Text("Tổng EXP: ${p.total}",Modifier.padding(vertical=12.dp),fontWeight=FontWeight.Bold,fontSize=19.sp)
             Text("Mở ${p.next.name} ở cấp ${p.next.level}",fontWeight=FontWeight.Bold,color=Green)
             val goal=threshold(p.next.level)
             Meter(p.total-threshold(p.current.level),goal-threshold(p.current.level))
             Text("Còn ${goal-p.total} XP  ·  Mốc $goal XP",Modifier.padding(vertical=7.dp))
             Spacer(Modifier.height(10.dp))
-            val icons=listOf(Icons.Rounded.Spa,Icons.Rounded.Star,Icons.Rounded.DirectionsRun,Icons.Rounded.Bolt,
-                Icons.Rounded.TrendingUp,Icons.Rounded.EmojiEvents,Icons.Rounded.MilitaryTech,Icons.Rounded.Diamond,Icons.Rounded.WorkspacePremium)
-            p.badges.forEachIndexed { i,b ->
-                val active=b==p.current
-                val unlocked=p.level>=b.level
-                Row(Modifier.fillMaxWidth().then(if(active) Modifier.border(1.dp,Green,RoundedCornerShape(14.dp))
-                    .background(Leaf,RoundedCornerShape(14.dp)) else Modifier).padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Icon(icons[i%icons.size],null,Modifier.background(if(unlocked) Leaf else Color(0xffeeeadd),RoundedCornerShape(9.dp)).padding(5.dp),
-                        tint=if(unlocked) Green else Color.Gray)
-                    Text(b.name,Modifier.weight(1f).padding(start=10.dp),fontWeight=FontWeight.Bold)
-                    Text("Cấp ${b.level}",fontSize=14.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Icon(if(unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,if(unlocked) "Đã mở" else "Khóa",
-                        tint=if(unlocked) Green else Color.Gray)
-                }
-                HorizontalDivider(color=Leaf)
-            }
+            BadgeGrid(p)
+            Text(if(account=="guest")"Khách" else account,Modifier.padding(top=14.dp))
+            TextButton(logout){Text("Đăng xuất")}
         }
     }
 }
@@ -183,18 +168,13 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
             }
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().background(Leaf,RoundedCornerShape(18.dp)).padding(14.dp)) {
-                Text("Ngày "+date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),fontWeight=FontWeight.Bold,fontSize=18.sp)
-                if(list.isEmpty()) Text("Chưa có buổi chạy",Modifier.padding(top=10.dp))
-                else Text("Tổng ${km(list.sumOf { it.meters })} km · ${duration(list.sumOf { it.ms })}",fontWeight=FontWeight.Bold)
+                if(list.isEmpty()) Text("Chưa có buổi chạy")
+                if(list.size>1) Text("Tổng ${km(list.sumOf { it.meters })} km · ${duration(list.sumOf { it.ms })}",fontWeight=FontWeight.Bold)
                 list.forEach { r ->
-                    Row(Modifier.fillMaxWidth().clickable { open(r) }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.DirectionsRun,null,tint=Green)
-                        Column(Modifier.padding(start=10.dp).weight(1f)) {
-                            Text("${km(r.meters)} km · ${duration(r.ms)}",fontWeight=FontWeight.Bold,fontSize=18.sp)
-                            Text("${speed(r.meters,r.ms)} km/h · +${r.xp} XP")
-                            if(r.record) Text("⭐ Xa nhất từ trước đến lúc đó",fontSize=13.sp)
-                        }
-                        Icon(Icons.Rounded.ChevronRight,"Chi tiết")
+                    Column(Modifier.fillMaxWidth().clickable { open(r) }.padding(vertical=8.dp)){
+                        Row { Text("Quãng đường  ",fontWeight=FontWeight.Bold); Text("${km(r.meters)} km") }
+                        Row { Text("Thời gian  ",fontWeight=FontWeight.Bold); Text(duration(r.ms)) }
+                        Text("+${r.xp} XP",color=Green,fontWeight=FontWeight.ExtraBold,fontSize=22.sp)
                     }
                 }
             }

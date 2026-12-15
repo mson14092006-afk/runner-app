@@ -44,11 +44,21 @@ class MainActivity:ComponentActivity() {
             osmdroidBasePath=File(cacheDir,"osm")
             osmdroidTileCache=File(osmdroidBasePath,"tiles")
         }
-        val dao=Store.open(this)
+
         setContent {
             MaterialTheme(colorScheme=lightColorScheme(primary=Green,background=Cream,onBackground=Ink,surface=Cream,onSurface=Ink)) {
                 Surface(Modifier.fillMaxSize(),color=Cream,contentColor=Ink) {
-                    Box(Modifier.safeDrawingPadding()) { App(dao) }
+                    Box(Modifier.safeDrawingPadding()) {
+                        var user by remember { mutableStateOf(owner()) }
+                        val account=user
+                        if(account==null) Access(this@MainActivity) { user=it }
+                        else key(account) {
+                            App(remember { Store.open(this@MainActivity) },account) {
+                                accounts().edit().remove("active").apply()
+                                user=null
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -59,7 +69,7 @@ class MainActivity:ComponentActivity() {
         if(action=="start") startForegroundService(intent) else startService(intent)
     }
 
-    @Composable fun App(dao:Runs) {
+    @Composable fun App(dao:Runs,account:String,logout:()->Unit) {
         val runs by remember { dao.history() }.collectAsState(emptyList())
         val live by Tracker.live.collectAsState()
         var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -91,7 +101,13 @@ class MainActivity:ComponentActivity() {
             val result=current.result
             val close={ Tracker.live.value=null; tab=0 }
             BackHandler { if(result!=null) close() else moveTaskToBack(true) }
-            Workout(current,count,true,close,::command)
+            var promoting=false
+            if(result!=null && runs.any { it.id==result.id }) {
+                val before=remember(p.total,result.id) { Progress(p.total-result.xp) }
+                var seen by rememberSaveable(result.id) { mutableStateOf(false) }
+                if(!seen && before.level<p.level) { promoting=true; Promotion(before,p) { seen=true } }
+            }
+            if(!promoting) Workout(current,count,true,close,::command)
         } else if(viewed!=null) {
             BackHandler { detail=null }
             var path by remember(viewed.id) { mutableStateOf(emptyList<List<Fix>>()) }
@@ -110,7 +126,7 @@ class MainActivity:ComponentActivity() {
             Column {
                 Box(Modifier.weight(1f)) {
                     when(tab) {
-                        0 -> Home(runs.firstOrNull(),p,count,{ tab=it },{
+                        0 -> Home(character(account),runs.firstOrNull(),p,count,{ tab=it },{
                             permission.launch(buildList {
                                 add(ACCESS_COARSE_LOCATION)
                                 add(ACCESS_FINE_LOCATION)
@@ -118,7 +134,7 @@ class MainActivity:ComponentActivity() {
                             }.toTypedArray())
                         },{ detail=it.id })
                         1 -> CalendarScreen(today,runs,count) { detail=it.id }
-                        else -> Profile(p)
+                        else -> Profile(p,account,logout)
                     }
                 }
                 HorizontalDivider(color=Color(0xffe7e1cf))
