@@ -10,10 +10,29 @@ import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.annotation.Config
 import java.time.Duration
+import kotlinx.coroutines.flow.first
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[30])
 class TrackerTest {
+    @Test fun discardDoesNotSave() {
+        val app=RuntimeEnvironment.getApplication()
+        val controller=Robolectric.buildService(Tracker::class.java).create()
+        fun history() = kotlinx.coroutines.runBlocking { Store.open(app).history().first() }
+        val before=history()
+        try {
+            fun send(action:String) = controller.get().onStartCommand(Intent(action),0,1)
+            send("start")
+            send("finish")
+            assertNotNull(Tracker.live.value?.reviewDay)
+            assertEquals(before,history())
+            send("discard")
+            assertNull(Tracker.live.value)
+            assertEquals(before,history())
+        } finally {
+            controller.destroy()
+        }
+    }
     @Test fun foregroundSession() {
         val app=RuntimeEnvironment.getApplication()
         Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -50,9 +69,16 @@ class TrackerTest {
         assertEquals(2,Tracker.live.value!!.path.size)
         assertEquals(17.5,Tracker.live.value!!.meters,0.2)
         assertEquals(5000.0,Tracker.live.value!!.ms.toDouble(),20.0)
-        waitMs(600000)
+        repeat(36) { i ->
+            waitMs(5000)
+            fix(106.03008+(i+1)*0.00005)
+        }
         send("finish")
         send("finish")
+        assertNotNull(Tracker.live.value?.reviewDay)
+        assertNull(Tracker.live.value?.result)
+        send("save")
+        send("save")
         for(i in 1..200) {
             if(Tracker.live.value?.result!=null) break
             Thread.sleep(20)
@@ -61,7 +87,7 @@ class TrackerTest {
         assertNotNull(Tracker.live.value?.result)
         val rewards=app.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.id==2 }
         assertEquals(1,rewards.size)
-        assertTrue(rewards.single().notification.extras.getString("android.title")!!.contains("+20 XP"))
+        assertTrue(rewards.single().notification.extras.getString("android.title")!!.contains("+28 XP"))
         controller.destroy()
         Tracker.live.value=null
     }

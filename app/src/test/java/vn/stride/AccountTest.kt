@@ -23,6 +23,6 @@ class AccountTest {
         assertEquals("Mi",context.character(second))
         assertNull(context.authenticate(first,"passOne1",false))
         assertEquals("Sơn",context.character(first))
-        assertEquals(60,Store.open(context).find("a")!!.xp)
+        assertEquals(80,Store.open(context).find("a")!!.xp)
     }
 }

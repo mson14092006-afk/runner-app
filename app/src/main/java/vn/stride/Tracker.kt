@@ -5,6 +5,7 @@ import android.app.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.*
+import android.hardware.*
 import android.os.*
 import android.os.SystemClock.elapsedRealtime
 import kotlinx.coroutines.*
@@ -14,15 +15,24 @@ import java.util.UUID
 
 data class Live(val ms:Long=0, val meters:Double=0.0, val paused:Boolean=false,
                 val weak:Boolean=true, val path:List<List<Fix>> = emptyList(),
+                val reviewDay:String?=null, val abnormal:Boolean=false,
                 val saving:Boolean=false, val error:String?=null, val result:Run?=null)
 
-class Tracker:Service(),LocationListener {
+class Tracker:Service(),LocationListener,SensorEventListener {
     companion object {
         val live = MutableStateFlow<Live?>(null)
     }
     private val scope = CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val gps by lazy { getSystemService(LocationManager::class.java) }
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private val sensors by lazy { getSystemService(SensorManager::class.java) }
+    override fun onSensorChanged(event:SensorEvent) { session.step(event.timestamp/1000000) }
+    override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {}
+    private fun stopTracking() {
+        session.pause()
+        gps.removeUpdates(this)
+        sensors.unregisterListener(this)
+    }
     private val session = Session(elapsedRealtime())
     private val run = Run(UUID.randomUUID().toString(),System.currentTimeMillis(),LocalDate.now().toString(),0,0.0)
     private var started=false
@@ -31,7 +41,7 @@ class Tracker:Service(),LocationListener {
 
     private fun publish() {
         val now=elapsedRealtime()
-        state=state.copy(ms=session.elapsed(now),meters=session.meters,paused=session.paused,weak=session.weak(now))
+        state=state.copy(ms=session.elapsed,abnormal=session.abnormal,meters=session.meters,paused=session.paused,weak=session.weak(now))
         live.value=state
     }
 
@@ -42,7 +52,7 @@ class Tracker:Service(),LocationListener {
         val after=Progress(total)
         val name=character(owner() ?: "guest")
         val title=if(after.level>before.level) "Chúc mừng $name lên cấp ${after.level}!" else "Chúc mừng $name nhận +${result.xp} XP!"
-        val info="+${result.xp} XP · ${after.current.name} · Tổng $total XP"
+        val info="Cấp ${after.level}\n${after.current.name}\nTổng $total XP"
         notifications.createNotificationChannel(NotificationChannel("rewards","XP và lên cấp",NotificationManager.IMPORTANCE_DEFAULT))
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
         val message=Notification.Builder(this,"rewards")
@@ -58,12 +68,16 @@ class Tracker:Service(),LocationListener {
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,"running")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle(if(session.paused) "Đã tạm dừng" else "Đang ghi buổi chạy")
+            .setContentTitle(when { state.reviewDay!=null -> "Chờ lưu buổi tập"; session.paused -> "Đã tạm dừng"; else -> "Đang ghi buổi chạy" })
             .setContentText("Chạm để xem lộ trình và điều khiển")
             .setContentIntent(open).setOngoing(true).build()
     }
 
     private fun listen() {
+        val detector=sensors.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+        session.checkSteps=detector!=null && (Build.VERSION.SDK_INT<29 ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED) &&
+            sensors.registerListener(this,detector,SensorManager.SENSOR_DELAY_NORMAL)
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED &&
             LocationManager.GPS_PROVIDER in gps.allProviders) {
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this)
@@ -71,7 +85,7 @@ class Tracker:Service(),LocationListener {
     }
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
-        if(state.saving) return START_NOT_STICKY
+        if(state.saving || state.result!=null || (state.reviewDay!=null && intent?.action !in listOf("save","discard"))) return START_NOT_STICKY
         if(!started) {
             if(intent?.action!="start") {
                 stopSelf()
@@ -90,16 +104,26 @@ class Tracker:Service(),LocationListener {
         }
         when(intent?.action) {
             "pause" -> {
-                session.pause(elapsedRealtime())
-                gps.removeUpdates(this)
+                stopTracking()
             }
             "resume" -> {
                 session.resume(elapsedRealtime())
                 listen()
             }
             "finish" -> {
-                session.pause(elapsedRealtime())
-                gps.removeUpdates(this)
+                stopTracking()
+                state=state.copy(reviewDay=run.day)
+            }
+            "discard" -> {
+                if(state.reviewDay==null) return START_NOT_STICKY
+                scope.cancel()
+                live.value=null
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            "save" -> {
+                if(state.reviewDay==null) return START_NOT_STICKY
                 state=state.copy(saving=true,error=null)
                 publish()
                 val snapshot=state
@@ -110,8 +134,9 @@ class Tracker:Service(),LocationListener {
                                 segment.joinToString(";") { "${it.lat},${it.lon}" }
                             }
                             val dao=Store.open(applicationContext)
+                            val total=dao.totalXp()
                             val saved=dao.finish(run.copy(ms=snapshot.ms,meters=snapshot.meters),path)
-                            saved to dao.totalXp()
+                            saved to total+saved.xp
                         }
                         state=state.copy(result=result)
                         live.value=state
@@ -123,7 +148,7 @@ class Tracker:Service(),LocationListener {
                         }
                         stopSelf()
                     } catch(e:Exception) {
-                        state=state.copy(saving=false,error="Chưa lưu được. Hãy thử kết thúc lại.")
+                        state=state.copy(saving=false,error="Chưa lưu được, hãy thử lại")
                         publish()
                     }
                 }
@@ -134,6 +159,7 @@ class Tracker:Service(),LocationListener {
         return START_NOT_STICKY
     }
     override fun onLocationChanged(location:Location) {
+        if(session.paused) return
         val p=Fix(location.latitude,location.longitude,location.elapsedRealtimeNanos/1000000,location.accuracy)
         if(session.accept(p,elapsedRealtime())) {
             state=state.copy(path=session.segments.map { it.toList() })
@@ -145,6 +171,7 @@ class Tracker:Service(),LocationListener {
     override fun onProviderDisabled(provider:String) {}
     override fun onDestroy() {
         scope.cancel()
+        sensors.unregisterListener(this)
         gps.removeUpdates(this)
         if(state.result==null) live.value=null
         super.onDestroy()

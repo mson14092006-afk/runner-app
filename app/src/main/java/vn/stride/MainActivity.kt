@@ -107,7 +107,8 @@ class MainActivity:ComponentActivity() {
                 var seen by rememberSaveable(result.id) { mutableStateOf(false) }
                 if(!seen && before.level<p.level) { promoting=true; Promotion(before,p) { seen=true } }
             }
-            if(!promoting) Workout(current,count,true,close,::command)
+            val first=runs.none { it.day==current.reviewDay && it.ms>=QUALIFY }
+            if(!promoting) Workout(current,count,true,close,::command,first)
         } else if(viewed!=null) {
             BackHandler { detail=null }
             var path by remember(viewed.id) { mutableStateOf(emptyList<List<Fix>>()) }
@@ -130,6 +131,8 @@ class MainActivity:ComponentActivity() {
                             permission.launch(buildList {
                                 add(ACCESS_COARSE_LOCATION)
                                 add(ACCESS_FINE_LOCATION)
+                                if(Build.VERSION.SDK_INT>=29 && getSystemService(android.hardware.SensorManager::class.java)
+                                    .getDefaultSensor(android.hardware.Sensor.TYPE_STEP_DETECTOR)!=null) add(ACTIVITY_RECOGNITION)
                                 if(Build.VERSION.SDK_INT>=33) add(POST_NOTIFICATIONS)
                             }.toTypedArray())
                         },{ detail=it.id })
@@ -152,9 +155,22 @@ class MainActivity:ComponentActivity() {
     }
 }
 
-@Composable fun Workout(data:Live,count:Int,fresh:Boolean,close:()->Unit,command:(String)->Unit) {
+@Composable fun Workout(data:Live,count:Int,fresh:Boolean,close:()->Unit,command:(String)->Unit,first:Boolean=false) {
     val result=data.result
+    val reviewing=data.reviewDay!=null && result==null
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    if(reviewing && !data.saving) {
+        BackHandler { confirm=true }
+        if(confirm) AlertDialog(
+            onDismissRequest={ confirm=false },
+            title={ Text("Bạn có chắc muốn hủy?") },
+            text={ Text("Buổi tập sẽ không được lưu") },
+            confirmButton={ TextButton({ confirm=false; command("discard") }) { Text("Có",color=Orange) } },
+            dismissButton={ TextButton({ confirm=false }) { Text("Không") } }
+        )
+    }
     val title=when {
+        reviewing -> "Tổng kết buổi tập"
         result!=null -> if(fresh) "Hoàn thành!" else "Chi tiết buổi chạy"
         data.paused -> "Đã tạm dừng"
         else -> "Đang chạy"
@@ -164,13 +180,14 @@ class MainActivity:ComponentActivity() {
             Text(title,fontWeight=FontWeight.ExtraBold,fontSize=22.sp,color=Green)
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(Leaf),contentAlignment=Alignment.Center) {
-            if(data.path.isNotEmpty()) RouteMap(data.path,result!=null)
-            else Text(if(result==null) "Đang chờ vị trí GPS…" else "Không có điểm GPS",color=Green)
-            if(result==null && data.weak && !data.paused) Text("GPS yếu · Đang tìm tín hiệu",Modifier.align(Alignment.TopCenter)
+            if(data.path.isNotEmpty()) RouteMap(data.path,result!=null || reviewing)
+            else Text(if(result==null && !reviewing) "Chờ di chuyển" else "Không có điểm GPS",color=Green)
+            if(result==null && data.weak && !data.paused) Text("Đang tìm tín hiệu GPS",Modifier.align(Alignment.TopCenter)
                 .padding(12.dp).background(Cream,CircleShape).padding(10.dp),color=Orange,fontWeight=FontWeight.Bold)
         }
         Column(Modifier.padding(horizontal=16.dp).padding(bottom=12.dp)) {
-            Stats(data.meters,data.ms,true)
+            if(data.abnormal && !data.paused) Text("Phát hiện tốc độ bất thường",color=Orange,fontWeight=FontWeight.Bold)
+            Stats(data.meters,data.ms,true,reviewing || result!=null)
             if(result!=null) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                     Text("+${result.xp} XP",fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=Green)
@@ -179,10 +196,23 @@ class MainActivity:ComponentActivity() {
                         Chain(count)
                     }
                 }
-                if(result.ms<QUALIFY) Text("Cần đủ 10 phút để nhận XP và tính chuỗi.",fontSize=14.sp)
+                if(result.xp==0) Text("Buổi tập không tính XP",fontSize=14.sp)
                 Spacer(Modifier.height(10.dp))
-                Action("Xong",Icons.Rounded.Check,close)
-            } else if(data.saving) Text("Đang lưu…") else {
+                Action(if(fresh) "Về trang chủ" else "Quay lại",Icons.Rounded.Check,close)
+            } else if(data.saving) Text("Đang lưu…") else if(reviewing) {
+                Text("+${reward(data.ms,data.meters,first)} XP",Modifier.align(Alignment.CenterHorizontally),
+                    fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=Green)
+                if(data.ms<QUALIFY) Text("Cần 3 phút vận động để nhận XP và tính chuỗi",fontSize=14.sp)
+                data.error?.let { Text(it,color=Orange) }
+                Row(Modifier.fillMaxWidth().padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton({ confirm=true },Modifier.weight(1f).height(56.dp),shape=RoundedCornerShape(18.dp)) {
+                        Text("Hủy",fontSize=19.sp)
+                    }
+                    Button({ command("save") },Modifier.weight(1f).height(56.dp),shape=RoundedCornerShape(18.dp)) {
+                        Text("Lưu",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    }
+                }
+            } else {
                 data.error?.let { Text(it,color=Orange) }
                 if(data.paused) Action("Tiếp tục",Icons.Rounded.PlayArrow) { command("resume") }
                 else Action("Tạm dừng",Icons.Rounded.Pause) { command("pause") }

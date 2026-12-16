@@ -40,8 +40,8 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
     }
 }
 
-@Composable fun Stats(m:Double,ms:Long,large:Boolean=false) {
-    var pace by rememberSaveable { mutableStateOf(false) }
+@Composable fun Stats(m:Double,ms:Long,large:Boolean=false,showPace:Boolean=false) {
+    var pace by rememberSaveable(showPace) { mutableStateOf(showPace) }
     val rate=if(!pace) speed(m,ms) else if(m<1) "—" else duration((ms/m).roundToLong()*1000)
     Row(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
         listOf(Icons.Rounded.LocationOn,Icons.Rounded.Timer,Icons.Rounded.Speed).forEachIndexed { i,icon ->
@@ -66,19 +66,20 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
 @Composable fun Rank(p:Progress, click:()->Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Leaf).clickable(onClick=click).padding(16.dp),
         verticalAlignment=Alignment.CenterVertically) {
-        Emblem(p.badges.indexOf(p.current),58.dp)
+        Emblem(p.badges.indexOf(p.current),72.dp)
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("Cấp ${p.level} · ${p.current.name}",fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
-            Text("${p.earned} / ${p.need} XP lên cấp ${p.level+1}",fontSize=14.sp)
+            Text("Cấp ${p.level}",fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
+            Text(p.current.name,fontSize=18.sp,color=Green,fontWeight=FontWeight.Bold)
             Meter(p.earned,p.need)
+            Text("${p.earned}/${p.need} XP",Modifier.padding(top=4.dp),fontSize=14.sp)
         }
     }
 }
 
 @Composable fun Home(name:String,last:Run?,p:Progress,count:Int,tab:(Int)->Unit,start:()->Unit,open:(Run)->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Heading("Chạy bộ")
+        Heading("My runner")
         Text("Chào $name!",Modifier.padding(start=20.dp,end=20.dp,bottom=6.dp),fontSize=19.sp,color=Green,fontWeight=FontWeight.SemiBold)
         Box(Modifier.fillMaxWidth().height(245.dp)) {
             Landscape(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(174.dp))
@@ -89,7 +90,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
                 } else {
                     Spacer(Modifier.height(20.dp))
                     Text("Sẵn sàng chạy?",fontWeight=FontWeight.ExtraBold,fontSize=26.sp,color=Green)
-                    Text("Chạy đủ 10 phút để bắt đầu chuỗi",fontSize=15.sp)
+                    Text("Vận động 3 phút để bắt đầu chuỗi",fontSize=15.sp)
                 }
             }
         }
@@ -112,11 +113,10 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
         Heading("Danh hiệu chạy bộ")
         Column(Modifier.padding(horizontal=16.dp)) {
             Rank(p) {}
-            Text("Tổng EXP: ${p.total}",Modifier.padding(vertical=12.dp),fontWeight=FontWeight.Bold,fontSize=19.sp)
+            Text("Tổng ${p.total} XP",Modifier.padding(vertical=12.dp),fontWeight=FontWeight.Bold,fontSize=19.sp)
             Text("Mở ${p.next.name} ở cấp ${p.next.level}",fontWeight=FontWeight.Bold,color=Green)
             val goal=threshold(p.next.level)
             Meter(p.total-threshold(p.current.level),goal-threshold(p.current.level))
-            Text("Còn ${goal-p.total} XP  ·  Mốc $goal XP",Modifier.padding(vertical=7.dp))
             Spacer(Modifier.height(10.dp))
             BadgeGrid(p)
             Text(if(account=="guest")"Khách" else account,Modifier.padding(top=14.dp))
@@ -169,7 +169,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().background(Leaf,RoundedCornerShape(18.dp)).padding(14.dp)) {
                 if(list.isEmpty()) Text("Chưa có buổi chạy")
-                if(list.size>1) Text("Tổng ${km(list.sumOf { it.meters })} km · ${duration(list.sumOf { it.ms })}",fontWeight=FontWeight.Bold)
+                if(list.size>1) Text("Tổng ${km(list.sumOf { it.meters })} km\n${duration(list.sumOf { it.ms })}",fontWeight=FontWeight.Bold)
                 list.forEach { r ->
                     Column(Modifier.fillMaxWidth().clickable { open(r) }.padding(vertical=8.dp)){
                         Row { Text("Quãng đường  ",fontWeight=FontWeight.Bold); Text("${km(r.meters)} km") }

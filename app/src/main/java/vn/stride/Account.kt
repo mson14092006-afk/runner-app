@@ -48,7 +48,7 @@ fun Context.authenticate(email:String,password:String,register:Boolean,name:Stri
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp,Alignment.CenterVertically)){
         Image(androidx.compose.ui.res.painterResource(R.drawable.runner),null,Modifier.size(86.dp))
-        Heading("Chạy bộ")
+        Heading("My runner")
         Text("Tài khoản chỉ lưu trên máy này")
         if(register) OutlinedTextField(name,{if(it.length<=32)name=it},Modifier.fillMaxWidth(),
             label={Text("Tên nhân vật")},singleLine=true,enabled=!busy)
