@@ -17,6 +17,8 @@ data class Route(@PrimaryKey val id:String, val path:String)
 abstract class Runs {
     @Query("SELECT * FROM Run ORDER BY started DESC")
     abstract fun history():Flow<List<Run>>
+    @Query("SELECT * FROM Run ORDER BY started DESC LIMIT 1")
+    abstract suspend fun latest():Run?
     @Query("SELECT * FROM Run WHERE id=:id")
     abstract suspend fun find(id:String):Run?
     @Query("SELECT path FROM Route WHERE id=:id")

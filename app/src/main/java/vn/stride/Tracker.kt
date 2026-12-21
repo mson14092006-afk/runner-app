@@ -140,6 +140,7 @@ class Tracker:Service(),LocationListener,SensorEventListener {
                         }
                         state=state.copy(result=result)
                         live.value=state
+                        updateWidgets()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         if(result.xp>0) try {
                             celebrate(result,total)

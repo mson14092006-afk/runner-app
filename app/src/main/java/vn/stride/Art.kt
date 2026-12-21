@@ -26,8 +26,11 @@ val Ink=Color(0xff17271c)
 val Orange=Color(0xffd94b0c)
 
 @Composable fun Flame(size:Dp,burst:Boolean=false) {
-    val pulse by rememberInfiniteTransition(label="Lửa").animateFloat(.965f,1.035f,
-        infiniteRepeatable(tween(950),RepeatMode.Reverse),label="Nhịp")
+    val flame=rememberInfiniteTransition(label="Lửa")
+    val pulse by flame.animateFloat(.94f,1.04f,
+        infiniteRepeatable(tween(530),RepeatMode.Reverse),label="Nhịp")
+    val sway by flame.animateFloat(-1f,1f,
+        infiniteRepeatable(tween(340),RepeatMode.Reverse),label="Đầu lửa")
     val pop=remember { Animatable(1f) }
     LaunchedEffect(burst) {
         if(burst) {
@@ -35,21 +38,26 @@ val Orange=Color(0xffd94b0c)
             pop.animateTo(1f,spring())
         }
     }
-    Canvas(Modifier.size(size).graphicsLayer { scaleX=pop.value; scaleY=pulse*pop.value }) {
+    Canvas(Modifier.size(size).graphicsLayer {
+        transformOrigin=TransformOrigin(.5f,.9f)
+        scaleX=pop.value
+        scaleY=pulse*pop.value
+    }) {
         scale(this.size.width/100, pivot=Offset.Zero) {
             drawPath(Path().apply {
-                moveTo(49f,4f)
-                cubicTo(55f,28f,4f,29f,6f,69f)
+                val tip=49f+8f*sway
+                moveTo(tip,4f)
+                cubicTo(tip+6f,28f,4f,29f,6f,69f)
                 cubicTo(7f,109f,102f,115f,82f,36f)
                 cubicTo(75f,48f,65f,52f,67f,38f)
-                cubicTo(73f,19f,60f,6f,49f,4f)
+                cubicTo(73f,19f,tip+11f,6f,tip,4f)
             },Brush.verticalGradient(listOf(Color(0xffff6214),Color(0xffff9722)),endY=95f))
             drawPath(Path().apply {
-                moveTo(51f,38f)
+                moveTo(51f-5f*sway,38f)
                 cubicTo(48f,50f,15f,59f,20f,82f)
                 cubicTo(25f,105f,82f,103f,72f,61f)
-                quadraticBezierTo(58f,74f,57f,55f)
-                lineTo(51f,38f)
+                quadraticTo(58f,74f,57f,55f)
+                lineTo(51f-5f*sway,38f)
             },Color(0xffffd541))
             for(x in listOf(32f,58f)) {
                 drawArc(Color(0xff91400e),190f,160f,false,Offset(x-4,69f),Size(8f,9f),style=Stroke(3f,cap=StrokeCap.Round))

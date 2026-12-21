@@ -1,5 +1,6 @@
 package vn.stride
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.*
@@ -15,7 +16,7 @@ class UiTest {
 
     @Test fun tabs() {
         compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
-        println(compose.onRoot().printToString())
+
         compose.onNodeWithText("Chưa có buổi chạy nào").assertIsDisplayed()
         compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
         compose.onNodeWithText("Lịch").performClick()
@@ -28,6 +29,57 @@ class UiTest {
         compose.onNodeWithText("Eternal I").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Hôm nay").performClick()
         compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
+    }
+
+    @Test fun reminderAndPeriod() {
+        compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
+        compose.onNodeWithText("Tháng").performScrollTo().performClick()
+        compose.onNodeWithText("Tốt nhất tháng").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Nhắc chạy").performScrollTo().performClick()
+        compose.onNode(isToggleable() and hasClickAction() and
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role,androidx.compose.ui.semantics.Role.Switch)).performClick()
+        compose.onNodeWithText("T3").performClick()
+        compose.onNodeWithText("Lưu").performClick()
+        compose.onNodeWithText("06:30 · T2, T3, T4, T6").assertExists()
+        compose.onNodeWithText("Nhắc chạy").performClick()
+        compose.onNodeWithText("Hủy").performClick()
+        compose.onNodeWithText("06:30 · T2, T3, T4, T6").assertExists()
+    }
+
+    @Test fun calendarStarsEverySavedDayOnce() {
+        val today=java.time.LocalDate.of(2026,12,21)
+        val runs=listOf(
+            Run("long",1,"2026-12-20",600000,2000.0,record=true),
+            Run("short",2,"2026-12-21",30000,40.0),
+            Run("again",3,"2026-12-21",20000,20.0)
+        )
+        compose.runOnUiThread {
+            compose.activity.setContent { CalendarScreen(today,runs,streak(runs.days(),today)) {} }
+        }
+        compose.onNodeWithText("Chuỗi 1 ngày").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Có buổi chạy").assertCountEquals(2)
+        compose.onNodeWithText("21").assertContentDescriptionEquals("Có buổi chạy")
+        compose.onNodeWithContentDescription("Tháng trước").performClick()
+        compose.onAllNodesWithContentDescription("Có buổi chạy").assertCountEquals(0)
+    }
+
+    @Test fun widgetOpensOnlySavedRunOfCurrentAccount() {
+        compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
+        compose.waitForIdle()
+        val activity=compose.activity
+        kotlinx.coroutines.runBlocking {
+            Store.open(activity).finish(Run("widget",1,"2026-12-14",60000,150.0),"")
+        }
+        fun tap(id:String) = compose.runOnIdle { activity.onNewIntent(activity.widgetIntent(id)) }
+        tap("widget")
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("Chi tiết buổi chạy").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Quay lại").performClick()
+        tap("other-account")
+        compose.onNodeWithText("Bắt đầu chạy").assertExists()
+        compose.onNodeWithText("Chi tiết buổi chạy").assertDoesNotExist()
+        Assert.assertNull(Tracker.live.value)
     }
 
     @Test fun runningAndSummary() {

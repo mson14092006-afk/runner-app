@@ -36,8 +36,21 @@ import org.osmdroid.views.overlay.*
 import java.io.File
 
 class MainActivity:ComponentActivity() {
+    private var widgetRun by mutableStateOf<String?>(null)
+
+    private fun handleWidget(intent:Intent) {
+        if(intent.action==WIDGET_RUN && owner()!=null && Tracker.live.value==null)
+            widgetRun=intent.getStringExtra(WIDGET_RUN)
+    }
+
+    public override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        handleWidget(intent)
+    }
+
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        if(savedInstanceState==null) handleWidget(intent)
         enableEdgeToEdge()
         Configuration.getInstance().apply {
             userAgentValue="vn.stride/1.0 (Android running tracker)"
@@ -51,11 +64,12 @@ class MainActivity:ComponentActivity() {
                     Box(Modifier.safeDrawingPadding()) {
                         var user by remember { mutableStateOf(owner()) }
                         val account=user
-                        if(account==null) Access(this@MainActivity) { user=it }
+                        if(account==null) Access(this@MainActivity) { user=it; refreshPlan() }
                         else key(account) {
                             App(remember { Store.open(this@MainActivity) },account) {
                                 accounts().edit().remove("active").apply()
                                 user=null
+                                refreshPlan()
                             }
                         }
                     }
@@ -74,6 +88,12 @@ class MainActivity:ComponentActivity() {
         val live by Tracker.live.collectAsState()
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var detail by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(widgetRun) {
+            val id=widgetRun ?: return@LaunchedEffect
+            // Only the active account's history can resolve this ID.
+            if(live==null) detail=id
+            widgetRun=null
+        }
         var today by remember { mutableStateOf(LocalDate.now()) }
         LaunchedEffect(Unit) {
             while(true) {
@@ -127,7 +147,7 @@ class MainActivity:ComponentActivity() {
             Column {
                 Box(Modifier.weight(1f)) {
                     when(tab) {
-                        0 -> Home(character(account),runs.firstOrNull(),p,count,{ tab=it },{
+                        0 -> Home(character(account),runs,today,p,count,{ tab=it },{
                             permission.launch(buildList {
                                 add(ACCESS_COARSE_LOCATION)
                                 add(ACCESS_FINE_LOCATION)

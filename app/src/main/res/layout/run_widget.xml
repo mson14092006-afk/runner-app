@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_card" android:padding="10dp">
+    <TextView android:id="@+id/title" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Đường chạy gần nhất"
+        android:textColor="#103F29" android:textSize="15sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/summary" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="My runner"
+        android:textColor="#103F29" android:textSize="20sp" android:textStyle="bold"/>
+    <ImageView android:id="@+id/route" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"
+        android:contentDescription="Đường chạy gần nhất" android:scaleType="fitCenter"/>
+    <LinearLayout android:id="@+id/footer" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:visibility="gone" android:paddingStart="6dp" android:paddingEnd="6dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Lần chạy tới" android:textColor="#78400D" android:textSize="13sp"/>
+        <TextView android:id="@+id/next_time" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textStyle="bold"
+            android:textColor="#103F29" android:textSize="19sp"/>
+    </LinearLayout>
+</LinearLayout>

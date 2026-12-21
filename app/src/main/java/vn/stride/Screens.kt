@@ -77,7 +77,8 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
     }
 }
 
-@Composable fun Home(name:String,last:Run?,p:Progress,count:Int,tab:(Int)->Unit,start:()->Unit,open:(Run)->Unit) {
+@Composable fun Home(name:String,runs:List<Run>,today:LocalDate,p:Progress,count:Int,tab:(Int)->Unit,start:()->Unit,open:(Run)->Unit) {
+    val last=runs.firstOrNull()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Heading("My runner")
         Text("Chào $name!",Modifier.padding(start=20.dp,end=20.dp,bottom=6.dp),fontSize=19.sp,color=Green,fontWeight=FontWeight.SemiBold)
@@ -103,6 +104,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
             else Stats(last.meters,last.ms)
             Action("Bắt đầu chạy",Icons.Rounded.PlayArrow,start)
             Spacer(Modifier.height(18.dp))
+            TrainingCards(remember(runs,today) { records(runs,today) })
             Rank(p) { tab(2) }
         }
     }
@@ -160,7 +162,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
                                 .clickable { selected=day.toString() },contentAlignment=Alignment.Center) {
                                 Text(day.dayOfMonth.toString(),color=if(current) Color.White else Ink,
                                     fontWeight=if(day==today) FontWeight.ExtraBold else FontWeight.Medium)
-                                if(items.any { it.record }) Icon(Icons.Rounded.Star,"Kỷ lục",Modifier.align(Alignment.TopEnd).size(15.dp),Color(0xffffad00))
+                                if(items.isNotEmpty()) Icon(Icons.Rounded.Star,"Có buổi chạy",Modifier.align(Alignment.TopEnd).size(15.dp),Color(0xffffad00))
                             }
                         }
                     }
