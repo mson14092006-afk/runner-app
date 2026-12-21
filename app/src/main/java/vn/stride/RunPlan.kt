@@ -20,8 +20,7 @@ fun records(history:List<Run>, today:LocalDate):Records {
 data class RunPlan(
     val enabled:Boolean=false,
     val time:LocalTime=LocalTime.of(6,30),
-    val days:Set<Int> = setOf(1,3,5),
-    val hideRoute:Boolean=false
+    val days:Set<Int> = setOf(1,3,5)
 ) {
     fun next(now:ZonedDateTime):ZonedDateTime? {
         if(!enabled) return null
@@ -37,8 +36,7 @@ fun Context.plan():RunPlan {
     val prefs=getSharedPreferences("training",Context.MODE_PRIVATE)
     return RunPlan(prefs.getBoolean("on:$account",false),
         LocalTime.ofSecondOfDay(prefs.getLong("time:$account",23400)),
-        prefs.getStringSet("days:$account",setOf("1","3","5"))!!.map { it.toInt() }.toSet(),
-        prefs.getBoolean("hide:$account",false))
+        prefs.getStringSet("days:$account",setOf("1","3","5"))!!.map { it.toInt() }.toSet())
 }
 
 fun Context.savePlan(plan:RunPlan) {
@@ -47,6 +45,6 @@ fun Context.savePlan(plan:RunPlan) {
         .putBoolean("on:$account",plan.enabled)
         .putLong("time:$account",plan.time.toSecondOfDay().toLong())
         .putStringSet("days:$account",plan.days.map { it.toString() }.toSet())
-        .putBoolean("hide:$account",plan.hideRoute).apply()
+        .apply()
     refreshPlan()
 }

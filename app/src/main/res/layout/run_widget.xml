@@ -1,23 +1,42 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/card" android:orientation="vertical"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_card" android:padding="10dp">
-    <TextView android:id="@+id/title" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="Đường chạy gần nhất"
-        android:textColor="#103F29" android:textSize="15sp" android:textStyle="bold"/>
-    <TextView android:id="@+id/summary" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="My runner"
-        android:textColor="#103F29" android:textSize="20sp" android:textStyle="bold"/>
-    <ImageView android:id="@+id/route" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1"
-        android:contentDescription="Đường chạy gần nhất" android:scaleType="fitCenter"/>
-    <LinearLayout android:id="@+id/footer" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="vertical"
-        android:visibility="gone" android:paddingStart="6dp" android:paddingEnd="6dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="Lần chạy tới" android:textColor="#78400D" android:textSize="13sp"/>
-        <TextView android:id="@+id/next_time" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:textStyle="bold"
-            android:textColor="#103F29" android:textSize="19sp"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/week_card" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:importantForAccessibility="no" android:src="@drawable/widget_hills"/>
+    <!-- The launcher advances the frames only while the flipper is visible. -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:weightSum="100">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="33" android:orientation="horizontal" android:weightSum="100">
+        <ViewFlipper android:id="@+id/flame" android:layout_width="0dp"
+            android:layout_weight="23" android:layout_height="match_parent"
+            android:visibility="gone" android:importantForAccessibility="noHideDescendants"
+            android:autoStart="true" android:flipInterval="100">
+            <ImageView android:id="@+id/fire_0" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_0"/>
+            <ImageView android:id="@+id/fire_1" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_1"/>
+            <ImageView android:id="@+id/fire_2" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_2"/>
+            <ImageView android:id="@+id/fire_3" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_3"/>
+            <ImageView android:id="@+id/fire_4" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_4"/>
+            <ImageView android:id="@+id/fire_5" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_5"/>
+            <ImageView android:id="@+id/fire_6" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_6"/>
+            <ImageView android:id="@+id/fire_7" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_7"/>
+            <ImageView android:id="@+id/fire_8" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_8"/>
+            <ImageView android:id="@+id/fire_9" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_9"/>
+            <ImageView android:id="@+id/fire_10" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_10"/>
+            <ImageView android:id="@+id/fire_11" style="@style/WidgetFlameFrame"
+                android:src="@drawable/widget_fire_small_11"/>
+        </ViewFlipper>
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

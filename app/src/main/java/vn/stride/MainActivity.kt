@@ -36,11 +36,11 @@ import org.osmdroid.views.overlay.*
 import java.io.File
 
 class MainActivity:ComponentActivity() {
-    private var widgetRun by mutableStateOf<String?>(null)
+    private var widgetHome by mutableStateOf(false)
 
     private fun handleWidget(intent:Intent) {
-        if(intent.action==WIDGET_RUN && owner()!=null && Tracker.live.value==null)
-            widgetRun=intent.getStringExtra(WIDGET_RUN)
+        if(intent.action==WIDGET_HOME && owner()!=null && Tracker.live.value==null)
+            widgetHome=true
     }
 
     public override fun onNewIntent(intent:Intent) {
@@ -89,11 +89,14 @@ class MainActivity:ComponentActivity() {
         val live by Tracker.live.collectAsState()
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var detail by rememberSaveable { mutableStateOf<String?>(null) }
-        LaunchedEffect(widgetRun) {
-            val id=widgetRun ?: return@LaunchedEffect
-            // Only the active account's history can resolve this ID.
-            if(live==null) detail=id
-            widgetRun=null
+        LaunchedEffect(widgetHome) {
+            if(widgetHome) {
+                if(live==null) {
+                    detail=null
+                    tab=0
+                }
+                widgetHome=false
+            }
         }
         var today by remember { mutableStateOf(LocalDate.now()) }
         LaunchedEffect(Unit) {

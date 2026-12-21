@@ -85,22 +85,13 @@ class UiTest {
         compose.onAllNodesWithContentDescription("Có buổi chạy").assertCountEquals(0)
     }
 
-    @Test fun widgetOpensOnlySavedRunOfCurrentAccount() {
+    @Test fun widgetReturnsToTodayWithoutStartingTracking() {
         compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
-        compose.waitForIdle()
+        compose.onNodeWithText("Lịch").performClick()
+        compose.onNodeWithText("Lịch chạy").assertIsDisplayed()
         val activity=compose.activity
-        kotlinx.coroutines.runBlocking {
-            Store.open(activity).finish(Run("widget",1,"2026-12-14",60000,150.0),"")
-        }
-        fun tap(id:String) = compose.runOnIdle { activity.onNewIntent(activity.widgetIntent(id)) }
-        tap("widget")
-        compose.waitUntil(5000) {
-            compose.onAllNodesWithText("Chi tiết buổi chạy").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Quay lại").performClick()
-        tap("other-account")
-        compose.onNodeWithText("Bắt đầu chạy").assertExists()
-        compose.onNodeWithText("Chi tiết buổi chạy").assertDoesNotExist()
+        compose.runOnIdle { activity.onNewIntent(activity.widgetIntent()) }
+        compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
         Assert.assertNull(Tracker.live.value)
     }
 

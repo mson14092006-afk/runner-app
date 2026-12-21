@@ -142,10 +142,6 @@ private val orange=Color(0xffd36308)
                 TextButton({ context.startActivity(android.content.Intent(context,AlarmActivity::class.java)
                     .putExtra("preview",true)) }) { Text("Xem thử màn hình báo thức") }
                 TextButton({ context.notificationSettings() }) { Text("Cài đặt âm thanh và rung") }
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Checkbox(draft.hideRoute,{ draft=draft.copy(hideRoute=it) })
-                    Text("Ẩn đường chạy trên tiện ích")
-                }
             }
         })
 }

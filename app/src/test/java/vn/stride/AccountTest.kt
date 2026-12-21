@@ -17,7 +17,7 @@ class AccountTest {
         val second="second@example.org"
         assertNull(context.authenticate(first,"passOne1",true," Sơn "))
         Store.open(context).finish(Run("a",1,"2026-12-14",600000,4000.0),"")
-        val plan=RunPlan(enabled=true,hideRoute=true)
+        val plan=RunPlan(enabled=true,days=setOf(2,6))
         context.savePlan(plan)
         assertNull(context.authenticate(second,"passTwo2",true,"Mi"))
         assertNull(Store.open(context).find("a"))

@@ -3,20 +3,19 @@ package vn.stride
 import android.app.*
 import android.appwidget.*
 import android.content.*
-import android.graphics.*
+import kotlinx.coroutines.flow.first
 import android.view.View
 import android.widget.RemoteViews
-import java.time.ZonedDateTime
+import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import kotlinx.coroutines.runBlocking
-import kotlin.math.*
+import kotlin.math.min
 
-internal const val WIDGET_RUN="vn.stride.WIDGET_RUN"
+internal const val WIDGET_HOME="vn.stride.WIDGET_HOME"
 
-internal fun Context.widgetIntent(runId:String?) =
-    Intent(this,MainActivity::class.java).setAction(WIDGET_RUN)
-        .putExtra(WIDGET_RUN,runId).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+internal fun Context.widgetIntent() =
+    Intent(this,MainActivity::class.java).setAction(WIDGET_HOME).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
 fun Context.pinRunWidget():Boolean {
     val manager=AppWidgetManager.getInstance(this)
@@ -60,27 +59,18 @@ class RunWidget:AppWidgetProvider() {
         val now=ZonedDateTime.now()
         val account=app.owner()
         val plan=app.plan()
-        val next=plan.next(now)
-        if(next!=null) alarm.set(AlarmManager.RTC,
+        alarm.set(AlarmManager.RTC,
             now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli(),midnight)
         val result=goAsync()
         worker.execute {
             try {
-                val dao=if(account!=null) Store.open(app) else null
-                val run=runBlocking { dao?.latest() }
-                val bitmap=if(run!=null && !plan.hideRoute) {
-                    runBlocking { dao?.path(run.id) }?.let(::thumbnail)
-                } else null
-                val summary=when {
-                    account==null -> "Mở My runner để đăng nhập"
-                    run==null -> "Lưu buổi chạy đầu tiên"
-                    else -> "${km(run.meters)} km    ${duration(run.ms)}"
-                }
+                val runs=if(account==null) emptyList() else runBlocking { Store.open(app).history().first() }
+                val data=weekCard(runs,now,plan,account!=null)
                 val views=ids.associateWith { id ->
                     val options=manager.getAppWidgetOptions(id)
-                    val compact=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,250)<220 ||
-                        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,180)<155
-                    widgetViews(app,summary,bitmap,compact,next?.let { nextLabel(now,it) },run?.id)
+                    val width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,320)
+                    val height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,230)
+                    widgetViews(app,data,width.coerceAtLeast(1),height.coerceAtLeast(1))
                 }
                 if(account==app.owner() && plan==app.plan()) {
                     views.forEach { (id,view) -> manager.updateAppWidget(id,view) }
@@ -92,62 +82,78 @@ class RunWidget:AppWidgetProvider() {
     }
 }
 
-internal fun widgetViews(app:Context,summary:String,bitmap:Bitmap?,compact:Boolean,next:String?,runId:String?=null) =
-    RemoteViews(app.packageName,R.layout.run_widget).apply {
-        setOnClickPendingIntent(R.id.card,PendingIntent.getActivity(app,0,app.widgetIntent(runId),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-        setTextViewText(R.id.summary,summary)
-        setViewVisibility(R.id.title,if(compact) View.GONE else View.VISIBLE)
-        setTextViewTextSize(R.id.summary,android.util.TypedValue.COMPLEX_UNIT_SP,if(compact) 15f else 20f)
-        setViewVisibility(R.id.route,if(bitmap==null) View.GONE else View.VISIBLE)
-        if(bitmap==null) setImageViewResource(R.id.route,0)
-        else setImageViewBitmap(R.id.route,bitmap)
-        setViewVisibility(R.id.footer,if(next==null) View.GONE else View.VISIBLE)
-        setTextViewText(R.id.next_time,next.orEmpty())
-    }
-
-internal fun thumbnail(path:String):Bitmap? {
-    val segments=path.split('|').map { section ->
-        section.split(';').mapNotNull { point ->
-            val lat=point.substringBefore(',').toDoubleOrNull() ?: return@mapNotNull null
-            val lon=point.substringAfter(',',"").toDoubleOrNull() ?: return@mapNotNull null
-            if(lat in -90.0..90.0 && lon in -180.0..180.0) lat to lon else null
-        }
-    }
-    val points=segments.flatten()
-    if(points.isEmpty()) return null
-    val lat=(points.minOf { it.first }+points.maxOf { it.first })/2
-    val lon=(points.minOf { it.second }+points.maxOf { it.second })/2
-    val ratio=cos(Math.toRadians(lat))
-    val scale=min(286/max(1e-9,points.maxOf { it.second-lon }*ratio),
-        94/max(1e-9,points.maxOf { it.first-lat }))
-    fun x(p:Pair<Double,Double>)=(310+(p.second-lon)*scale*ratio).toFloat()
-    fun y(p:Pair<Double,Double>)=(118-(p.first-lat)*scale).toFloat()
-    val bitmap=Bitmap.createBitmap(620,236,Bitmap.Config.ARGB_8888)
-    val canvas=Canvas(bitmap)
-    val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color=0xfff7e9d4.toInt()
-    }
-    canvas.drawRoundRect(0f,0f,620f,236f,25f,25f,paint)
-    paint.color=0xff105b39.toInt()
-    paint.strokeWidth=8f
-    paint.strokeJoin=Paint.Join.ROUND
-    paint.strokeCap=Paint.Cap.ROUND
-    paint.style=Paint.Style.STROKE
-    segments.filter { it.isNotEmpty() }.forEach { part ->
-        val line=Path()
-        line.moveTo(x(part.first()),y(part.first()))
-        for(i in 1..part.lastIndex) line.lineTo(x(part[i]),y(part[i]))
-        canvas.drawPath(line,paint)
-    }
-    paint.style=Paint.Style.FILL
-    fun marker(point:Pair<Double,Double>,tint:Int) {
-        paint.color=Color.WHITE
-        canvas.drawCircle(x(point),y(point),18f,paint)
-        paint.color=tint
-        canvas.drawCircle(x(point),y(point),12f,paint)
-    }
-    marker(points.first(),0xff20854a.toInt())
-    marker(points.last(),0xffed790d.toInt())
-    return bitmap
+internal data class WeekCard(
+    val today:LocalDate,
+    val week:List<LocalDate>,
+    val completed:Set<LocalDate>,
+    val count:Int,
+    val lastDuration:String,
+    val lastStart:String,
+    val nextTime:String?,
+    val nextDay:String?
+) {
+    val largeFlame get()=count>3
+    val description get()=buildList {
+        add("Chuỗi $count ngày")
+        add("Tuần này")
+        for(day in week) add("${day.dayOfMonth}/${day.monthValue}"+
+            (if(day==today) " hôm nay" else "")+(if(day in completed) " đã chạy" else ""))
+        add("Lần chạy gần nhất $lastDuration $lastStart")
+        if(nextTime!=null) add("Lần chạy tới $nextTime $nextDay")
+    }.joinToString(", ")
 }
+
+internal fun weekCard(history:List<Run>,now:ZonedDateTime,plan:RunPlan,signedIn:Boolean=true):WeekCard {
+    val today=now.toLocalDate()
+    val monday=today.minusDays(today.dayOfWeek.value-1L)
+    val week=(0L..6L).map { monday.plusDays(it) }
+    val runs=if(signedIn) history else emptyList()
+    val saved=runs.mapTo(mutableSetOf()) { it.day }
+    val last=runs.maxByOrNull { it.started }
+    val lastStart=last?.let {
+        val day=LocalDate.parse(it.day)
+        val date=when(day) {
+            today -> "Hôm nay"
+            today.minusDays(1) -> "Hôm qua"
+            else -> day.format(DateTimeFormatter.ofPattern("dd/MM"))
+        }
+        val time=Instant.ofEpochMilli(it.started).atZone(now.zone).format(DateTimeFormatter.ofPattern("HH:mm"))
+        "$date lúc $time"
+    }.orEmpty()
+    val next=if(signedIn) plan.next(now) else null
+    return WeekCard(today,week,week.filterTo(mutableSetOf()) { it.toString() in saved },
+        streak(runs.days(),today),last?.let { duration(it.ms) } ?: if(signedIn) "Chưa có" else "Đăng nhập",
+        lastStart,next?.toLocalTime()?.toString(),
+        next?.let { nextLabel(now,it).substringAfter(' ').replaceFirstChar(Char::uppercase) })
+}
+
+private val frameIds=intArrayOf(
+    R.id.fire_0, R.id.fire_1, R.id.fire_2,
+    R.id.fire_3, R.id.fire_4, R.id.fire_5,
+    R.id.fire_6, R.id.fire_7, R.id.fire_8,
+    R.id.fire_9, R.id.fire_10, R.id.fire_11)
+private val smallFrames=intArrayOf(
+    R.drawable.widget_fire_small_0, R.drawable.widget_fire_small_1, R.drawable.widget_fire_small_2,
+    R.drawable.widget_fire_small_3, R.drawable.widget_fire_small_4, R.drawable.widget_fire_small_5,
+    R.drawable.widget_fire_small_6, R.drawable.widget_fire_small_7, R.drawable.widget_fire_small_8,
+    R.drawable.widget_fire_small_9, R.drawable.widget_fire_small_10, R.drawable.widget_fire_small_11)
+private val largeFrames=intArrayOf(
+    R.drawable.widget_fire_large_0, R.drawable.widget_fire_large_1, R.drawable.widget_fire_large_2,
+    R.drawable.widget_fire_large_3, R.drawable.widget_fire_large_4, R.drawable.widget_fire_large_5,
+    R.drawable.widget_fire_large_6, R.drawable.widget_fire_large_7, R.drawable.widget_fire_large_8,
+    R.drawable.widget_fire_large_9, R.drawable.widget_fire_large_10, R.drawable.widget_fire_large_11)
+
+internal fun widgetViews(app:Context,data:WeekCard,width:Int,height:Int) =
+    RemoteViews(app.packageName,R.layout.run_widget).apply {
+        setOnClickPendingIntent(R.id.card,PendingIntent.getActivity(app,0,app.widgetIntent(),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        setContentDescription(R.id.card,data.description)
+        val metrics=app.resources.displayMetrics
+        // Keep the static bitmap below the launcher memory limit even on small screens.
+        val pixels=min(960,min(metrics.widthPixels,(width*metrics.density).toInt())).coerceAtLeast(240)
+        val ratio=(height.toFloat()/width).coerceIn(.48f,1.1f)
+        setImageViewBitmap(R.id.week_card,drawWeekCard(app,data,pixels,ratio))
+        val frames=if(data.largeFlame) largeFrames else smallFrames
+        frameIds.forEachIndexed { i,id -> setImageViewResource(id,frames[i]) }
+        setViewVisibility(R.id.flame,if(data.count>0) View.VISIBLE else View.GONE)
+    }
