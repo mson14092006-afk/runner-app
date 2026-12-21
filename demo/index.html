@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My runner · Xem thử</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My runner</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 64% 42%,#fffef3,#e0ead6);display:flex;align-items:center;justify-content:center;gap:8vw;min-height:100vh;color:#114a2c;font:16px/1.45 "Segoe UI",sans-serif;padding:16px}
 aside{width:295px}aside svg{width:94px;border-radius:25px;box-shadow:0 9px 19px #14392028}h1{font-size:46px;margin:8px 0;letter-spacing:-2px}p,small{color:#526554}button,select{border:0;cursor:pointer;background:transparent;color:inherit;font:inherit;font-weight:650;padding:0}button:hover{filter:brightness(.85)}label,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}label,aside button{padding:14px 0;border-top:1px solid #21482528;width:100%;text-align:left}
@@ -33,9 +33,15 @@ article h2{letter-spacing:-.8px;font-size:25px}
 .segment{display:flex;border-radius:20px;background:#f4eedb}
 .segment button{font-size:14px;padding:6px 14px;border-radius:20px}
 .segment [aria-pressed=true]{background:#16783c;color:white}
-.results{display:grid;grid-template-columns:1fr 1fr;padding-top:16px}
-.results button{text-align:left;padding-left:9px;font-size:13px}
-.results button+button{border-left:1px solid #ebdfca;padding-left:14px}
+.results{display:grid;padding-top:6px}
+.results button{display:flex;align-items:center;padding:10px 0;text-align:left;font-size:14px;gap:4px}
+.results button+button{border-top:1px solid #ebdfca}
+.results button strong{margin-left:auto;font-size:20px}
+.results button:not(:disabled)::after{content:"›";font-size:24px;color:#287445}
+#ring{text-align:center;background:#fff6e7}
+#ring .land{position:static}
+#ring strong{font-size:46px;display:block}
+#ring h2{font-size:24px;margin:16px 0}
 .results strong,.widget strong{display:block;font-size:clamp(20px,5vw,26px);letter-spacing:-.6px}
 .results svg{vertical-align:middle;width:18px;color:#ee760e;margin-right:5px}
 .home .card{cursor:pointer;padding:12px}
@@ -76,7 +82,7 @@ dialog .row button{flex:1;font-size:17px}
 <p>Chọn Tuần hoặc Tháng để so sánh. Chạm vào thành tích để xem buổi chạy. Chọn Nhắc chạy để chỉnh tiện ích.</p>
 <label>Dữ liệu<select id="mode" onchange="restart()"><option>Có lịch sử</option><option>Mới cài</option></select></label>
 <label>Tốc độ<select id="rate"><option value="60">60×</option><option value="10">10×</option><option value="1">1×</option></select></label>
-<button onclick="preview()">✦ Xem lên cấp 33 · Phantom</button><button onclick="restart()">↻ Đặt lại demo</button><p><small>GPS và lịch nhắc được mô phỏng. Dữ liệu chỉ có trong tab này. Demo dùng quy tắc XP cũ và tự lưu khi bấm Kết thúc.</small></p></aside>
+<button onclick="preview()">✦ Xem lên cấp 33 Phantom</button><button onclick="restart()">↻ Đặt lại demo</button><p><small>GPS và lịch nhắc được mô phỏng. Dữ liệu chỉ có trong tab này. Demo dùng quy tắc XP cũ và tự lưu khi bấm Kết thúc.</small></p></aside>
 <main><header class="row"><span id="clock"></span><span>⬤</span><span>▴ 100%</span></header><article></article><nav></nav></main>
 <dialog><form id="plan" onsubmit="savePlan(event)">
 <h3>Nhắc chạy</h3>
@@ -85,9 +91,11 @@ dialog .row button{flex:1;font-size:17px}
 <div class="weekdays"></div>
 <div id="warning" role="alert"></div>
 <label>Ẩn đường chạy trên tiện ích<input type="checkbox" name="hide"></label>
+<button type="button" onclick="previewAlarm()">Xem thử màn hình báo thức</button>
 <p>Đây là lịch mô phỏng. Chrome không gửi thông báo.</p>
 <div class="row"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div>
 </form></dialog>
+<dialog id="ring"></dialog>
 <script>
 const badges=["<svg viewBox=\"0 0 100 100\"><path d=\"M50 9A41 41 0 1 1 49.99 9Z\" fill=\"#E7EDD6\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M20 55H80M26 54V46L39 42L45 25L58 38L74 42L78 54\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9A41 41 0 1 1 49.99 9Z\" fill=\"#E7EDD6\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 33L50 48L68 33M32 52L50 67L68 52\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9A41 41 0 1 1 49.99 9Z\" fill=\"#E7EDD6\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 69V49Q49 32 29 32Q29 52 50 55M50 49Q50 29 71 27Q71 47 50 49\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L85 23V50Q85 75 50 91Q15 75 15 50V23Z\" fill=\"#D4E6C7\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M51 24C56 37 42 39 45 50L37 42C20 75 83 77 61 36Q59 47 52 47Z\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L85 23V50Q85 75 50 91Q15 75 15 50V23Z\" fill=\"#D4E6C7\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 70V25M32 31C47 14 54 43 71 27V52C54 68 47 39 32 53\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L85 23V50Q85 75 50 91Q15 75 15 50V23Z\" fill=\"#D4E6C7\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M23 55L39 37L50 49L62 37L77 55M44 59L50 65L56 59\" fill=\"none\" stroke=\"#254D34\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#406448\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M25 64Q26 55 35 50C44 44 36 29 74 29M40 68C40 52 55 57 55 46Q57 38 74 38M55 71C56 61 65 61 73 51\" fill=\"none\" stroke=\"#FFF6CF\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#406448\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M57 25A4 4 0 1 1 56.9 25M29 47L41 37L54 41L46 55L55 69M54 41L65 49L74 46M40 52L31 69\" fill=\"none\" stroke=\"#FFF6CF\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#406448\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 23L59 41L77 50L59 59L50 77L41 59L23 50L41 41Z M50 44V56\" fill=\"none\" stroke=\"#FFF6CF\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#175135\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M27 37L41 50L50 31L59 50L73 37L67 64H33Z\" fill=\"none\" stroke=\"#FFDD85\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#175135\" stroke=\"#94AE79\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M53 23L29 53H47L44 77L70 43H51Z\" fill=\"none\" stroke=\"#FFDD85\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#34135E\" stroke=\"#9D61FF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M29 64V49C29 21 71 21 71 49V64L61 69L50 63L39 69Z M39 50H42M58 50H61\" fill=\"none\" stroke=\"#E7D6FF\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#E7D6FF\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#9D61FF\" stroke=\"#9D61FF\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#51124C\" stroke=\"#DC56EC\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M29 34L44 42L50 30L56 42L71 34V61L50 72L29 61Z M41 51L50 59L59 51\" fill=\"none\" stroke=\"#FFC4FA\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#FFC4FA\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#DC56EC\" stroke=\"#DC56EC\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#39204D\" stroke=\"#FF79C0\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M20 36L40 46L50 29L60 46L80 36L71 57L50 72L29 57Z M50 55V72\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#FF79C0\" stroke=\"#FF79C0\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#944405\" stroke=\"#FFB634\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38 26H62V46A12 12 0 0 1 38 46ZM38 33H26Q26 54 38 53M62 33H74Q74 54 62 53M50 59V71M37 71H63\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#FFB634\" stroke=\"#FFB634\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#20205D\" stroke=\"#8879FF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 47L50 23L74 47M35 59L50 44L65 59M50 59V71\" fill=\"none\" stroke=\"#BCCBFF\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#BCCBFF\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#8879FF\" stroke=\"#8879FF\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#401365\" stroke=\"#B990FF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 48C15 3 15 93 50 48C85 3 85 93 50 48M50 65V69\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#B990FF\" stroke=\"#B990FF\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg viewBox=\"0 0 100 100\"><path d=\"M50 9L82 21L91 51L82 74L50 93L18 74L9 51L18 21Z\" fill=\"#541471\" stroke=\"#FFC14B\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 22L60 40L78 50L60 60L50 78L40 60L22 50L40 40Z M50 39V61M39 50H61\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"4.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 14L78 25L85 51L78 70L50 87L22 70L15 51L22 25Z\" fill=\"none\" stroke=\"#FFF0BC\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79 6L81 13L88 15L81 17L79 24L77 17L70 15L77 13Z M17 64L19 71L26 73L19 75L17 82L15 75L8 73L15 71Z M88 57L89 61L93 62L89 63L88 67L87 63L83 62L87 61Z\" fill=\"#FFC14B\" stroke=\"#FFC14B\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"]
 const characters=new Map(), sessions=new Map(), credentials=new Map()
@@ -146,7 +154,7 @@ function rank(full){
 let xp=runs.reduce((s,r)=>s+r.xp,0),levels=[1,2,3,6,8,10,13,16,20,24,28,33,38,44,50,60,75,100],names='Newbie Intern Trainee Fresher Junior Associate Mid-level Senior Lead Elite Slayer Phantom Overlord Mythic Legend Ascendant Immortal Eternal'.split(' '),points=[0,50,120,500,850,1300,2200,3400,5500,8000,11500,16500,23000,32000,45000]
 function threshold(l){if(l>=50)return 45000+(l-50)*(2200+25*(l-51));let i=levels.findLastIndex(x=>x<=l);return points[i]+Math.floor((points[i+1]-points[i])*(l-levels[i])/(levels[i+1]-levels[i]))}
 let l=1;while(threshold(l+1)<=xp)l++;let i=levels.findLastIndex(x=>x<=l),v=xp-threshold(l),m=threshold(l+1)-threshold(l)
-level=l;title=names[i];index=i;let card=`<div class="row card" onclick="show(2)">${badges[i]}<div style="flex:1"><h3>Cấp ${l} · ${names[i]}</h3><small>${v} / ${m} XP lên cấp ${l+1}</small><progress value="${v}" max="${m}"></progress></div></div>`
+level=l;title=names[i];index=i;let card=`<div class="row card" onclick="show(2)">${badges[i]}<div style="flex:1"><h3>Cấp ${l} ${names[i]}</h3><small>${v} / ${m} XP lên cấp ${l+1}</small><progress value="${v}" max="${m}"></progress></div></div>`
 if(!full)return card
 return card+`<p><b>Tổng EXP: ${xp}</b></p><b>Mở ${names[i+1]} ở cấp ${levels[i+1]}</b><progress value="${xp-threshold(levels[i])}" max="${threshold(levels[i+1])-threshold(levels[i])}"></progress><p>Còn ${threshold(levels[i+1])-xp} XP</p>`+'<div class="tiles">'+names.map((name,k)=>`<div class="${i==k?'current':''}" style="background:${['#ede6fb','#f6e3f3','#fae4ee','#fff0cc','#eae6fc','#f0e7fc','#f9eedb'][k-11]||'#eef0d9'}">${badges[k]}<b>${name}</b><small>${k<=i?'✓':'🔒'} Cấp ${levels[k]}</small></div>`).join('')+'</div><button class="end" onclick="exitAccount()">Đăng xuất</button>'}
 function calendar(){
@@ -154,7 +162,7 @@ let date=new Date(chosen),y=date.getFullYear(),m=date.getMonth(),start=new Date(
 let h=chain()?'<div class="row" style="justify-content:center"><div>'+fire(65)+'</div>'+chain()+'</div>':''
 h+=`<div class="row card"><button onclick="chosen=+new Date(${y},${m-1},1);show(1)">◀</button><b>Tháng ${m+1}, ${y}</b><button onclick="chosen=+new Date(${y},${m+1},1);show(1)">▶</button></div><div class="days">`+'T2 T3 T4 T5 T6 T7 CN'.split(' ').map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat((start.getDay()+6)%7)
 for(let i=1;i<=new Date(y,m+1,0).getDate();i++){let d=+new Date(y,m,i),rs=runs.filter(r=>r.d==d);h+=`<button class="${d==chosen?'chosen':rs.length?'ran':''}" onclick="chosen=${d};show(1)">${i}${rs.length?'<i aria-label="Có buổi chạy">★</i>':''}</button>`}
-return h+'</div><div class="card">'+(!list.length?'Chưa có buổi chạy':list.length>1?'Tổng '+fmt(list.reduce((s,r)=>s+r.km,0))+' km · '+time(list.reduce((s,r)=>s+r.t,0)):'')+list.map(r=>`<button style="display:block;text-align:left;font-weight:400;padding:8px;width:100%" onclick="work(runs[${runs.indexOf(r)}])"><b>Quãng đường</b>　${fmt(r.km)} km<br><b>Thời gian</b>　${time(r.t)}<br><strong style="font-size:23px;color:#10572e">+${r.xp} XP</strong></button>`).join('')+'</div>'}
+return h+'</div><div class="card">'+(!list.length?'Chưa có buổi chạy':list.length>1?'Tổng '+fmt(list.reduce((s,r)=>s+r.km,0))+' km　'+time(list.reduce((s,r)=>s+r.t,0)):'')+list.map(r=>`<button style="display:block;text-align:left;font-weight:400;padding:8px;width:100%" onclick="work(runs[${runs.indexOf(r)}])"><b>Quãng đường</b>　${fmt(r.km)} km<br><b>Thời gian</b>　${time(r.t)}<br><strong style="font-size:23px;color:#10572e">+${r.xp} XP</strong></button>`).join('')+'</div>'}
 const schedules=new Map()
 const labels=['T2','T3','T4','T5','T6','T7','CN']
 const symbols={
@@ -178,6 +186,12 @@ function nextRun(plan){
   if(d>now && plan.days.includes((d.getDay()+6)%7))
    return plan.at+' '+(i===0?'hôm nay':i===1?'mai':d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}))
  }
+}
+function previewAlarm(){
+ const dialog=$('#ring')
+ dialog.innerHTML=`Xem thử báo thức<strong>${$('#plan').elements.at.value}</strong>${hills}
+ <h2>Đến giờ chạy bộ!</h2><button class="primary" onclick="this.closest('dialog').close()">Tôi đã biết</button>`
+ dialog.showModal()
 }
 function editPlan(){
  const plan=schedule(),form=$('#plan')
@@ -216,7 +230,7 @@ function records(){
 }
 function home(){
  const plan=schedule()
- const text=plan.enabled?plan.at+' · '+plan.days.map(i=>labels[i]).join(', '):'Đang tắt'
+ const text=plan.enabled?plan.at+'<br>'+plan.days.map(i=>labels[i]).join(', '):'Đang tắt'
  return `<h2 class="brand">${logo}My runner</h2>
  <div class="welcome row"><b id="hello"></b><button onclick="show(1)">${chain().replace('Chuỗi',fire(24)+' Chuỗi')}</button></div>
  <div class="scenery">${hills}</div>
@@ -230,7 +244,7 @@ function home(){
 function renderWidget(){
  const widget=$('#widget'),r=user&&runs[0],plan=schedule()
  widget.disabled=!r||!!active
- widget.innerHTML=`<div>Đường chạy gần nhất<strong>${r?fmt(r.km)+' km · '+time(r.t):user?'Lưu buổi chạy đầu tiên':'Đăng nhập để xem'}</strong>${r&&plan.hidden?'<small>Đã ẩn đường chạy</small>':''}</div>`
+ widget.innerHTML=`<div>Đường chạy gần nhất<strong>${r?fmt(r.km)+' km　'+time(r.t):user?'Lưu buổi chạy đầu tiên':'Đăng nhập để xem'}</strong>${r&&plan.hidden?'<small>Đã ẩn đường chạy</small>':''}</div>`
  if(r&&!plan.hidden){
   widget.innerHTML+=`<svg class="thumb" viewBox="0 0 380 145" aria-label="Lộ trình mô phỏng">
   <defs><pattern id="blocks" width="83" height="53" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="83" height="53" fill="#f6e9d7"/><path d="M0 0H83V53H0Z M25 0V53" stroke="#fff8eb" stroke-width="3" fill="none"/></pattern></defs>
@@ -267,7 +281,7 @@ function celebrate(xp,up){
  const note=document.createElement('div')
  note.setAttribute('role','status')
  note.style.cssText='position:absolute;z-index:10;top:10px;left:12px;right:12px;background:#10572e;color:white;padding:14px;border-radius:17px;text-align:center;font-weight:bold;pointer-events:none'
- note.textContent='Chúc mừng '+(characters.get(user)||'bạn')+(up?' lên cấp '+level+'! · ':' nhận ')+'+'+xp+' XP'
+ note.textContent='Chúc mừng '+(characters.get(user)||'bạn')+(up?' lên cấp '+level+'! ':' nhận ')+'+'+xp+' XP'
  $('main').append(note)
  setTimeout(()=>note.remove(),3500)
 }

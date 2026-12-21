@@ -27,7 +27,15 @@ class ReminderTest {
         assertEquals(1,alarms.scheduledAlarms.size)
         val fire=Intent("vn.stride.REMIND").putExtra("due",now.toInstant().toEpochMilli())
         receiver.onReceive(app,fire)
-        assertNotNull(manager.activeNotifications.single().notification.contentIntent)
+        val alarm=manager.activeNotifications.single().notification
+        assertNotNull(alarm.contentIntent)
+        assertNotNull(alarm.fullScreenIntent)
+        assertEquals(Notification.CATEGORY_ALARM,alarm.category)
+        assertEquals("Tôi đã biết",alarm.actions.single().title.toString())
+        alarm.actions.single().actionIntent.send()
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(manager.activeNotifications.isEmpty())
+        assertTrue(app.plan().enabled)
         assertNull(Tracker.live.value)
         assertEquals(1,alarms.scheduledAlarms.size)
         app.savePlan(plan.copy(enabled=false))
@@ -38,7 +46,7 @@ class ReminderTest {
 
     @Test fun footerHasSeparateLinesAndClearsOnReuse() {
         val app=RuntimeEnvironment.getApplication()
-        val views=widgetViews(app,"5,00 km · 30:00",thumbnail("10,106"),false,"06:30 mai")
+        val views=widgetViews(app,"5,00 km    30:00",thumbnail("10,106"),false,"06:30 mai")
         val root=views.apply(app,FrameLayout(app))
         val footer=root.findViewById<LinearLayout>(R.id.footer)
         val time=root.findViewById<TextView>(R.id.next_time)

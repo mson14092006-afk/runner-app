@@ -40,10 +40,32 @@ class UiTest {
             androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role,androidx.compose.ui.semantics.Role.Switch)).performClick()
         compose.onNodeWithText("T3").performClick()
         compose.onNodeWithText("Lưu").performClick()
-        compose.onNodeWithText("06:30 · T2, T3, T4, T6").assertExists()
+        compose.onNodeWithText("06:30").assertExists()
+        compose.onNodeWithText("T2, T3, T4, T6").assertExists()
         compose.onNodeWithText("Nhắc chạy").performClick()
         compose.onNodeWithText("Hủy").performClick()
-        compose.onNodeWithText("06:30 · T2, T3, T4, T6").assertExists()
+        compose.onNodeWithText("06:30").assertExists()
+        compose.onNodeWithText("T2, T3, T4, T6").assertExists()
+    }
+
+    @Test fun eachRecordOpensItsOwnRun() {
+        val week=Run("week",1,"2026-12-21",30000,90.0)
+        val month=week.copy(id="month",meters=500.0)
+        val personal=month.copy(id="personal",meters=1000.0)
+        val opened=mutableListOf<Run>()
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                androidx.compose.foundation.layout.Column {
+                    TrainingCards(Records(week,month,personal)) { opened.add(it) }
+                }
+            }
+        }
+        compose.onNodeWithText("Tốt nhất tuần").performClick()
+        compose.onNodeWithText("Tháng").performClick()
+        compose.onNodeWithText("Tốt nhất tháng").performClick()
+        compose.onNodeWithText("Kỷ lục cá nhân").performClick()
+        compose.onNodeWithText("Thêm tiện ích vào màn hình chính").assertExists()
+        Assert.assertEquals(listOf(week,month,personal),opened)
     }
 
     @Test fun calendarStarsEverySavedDayOnce() {

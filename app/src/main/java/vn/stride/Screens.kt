@@ -104,7 +104,7 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
             else Stats(last.meters,last.ms)
             Action("Bắt đầu chạy",Icons.Rounded.PlayArrow,start)
             Spacer(Modifier.height(18.dp))
-            TrainingCards(remember(runs,today) { records(runs,today) })
+            TrainingCards(remember(runs,today) { records(runs,today) },open)
             Rank(p) { tab(2) }
         }
     }

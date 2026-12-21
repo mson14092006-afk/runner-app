@@ -25,9 +25,10 @@ import java.time.LocalTime
 private val weekdays=listOf("T2","T3","T4","T5","T6","T7","CN")
 private val orange=Color(0xffd36308)
 
-@Composable fun TrainingCards(best:Records) {
+@Composable fun TrainingCards(best:Records,open:(Run)->Unit) {
     val context=LocalContext.current
     var plan by remember { mutableStateOf(context.plan()) }
+    var manualPin by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var month by rememberSaveable { mutableStateOf(false) }
     var blocked by remember { mutableStateOf(false) }
@@ -51,13 +52,15 @@ private val orange=Color(0xffd36308)
         Icon(Icons.Rounded.NotificationsNone,null,Modifier.size(32.dp),tint=orange)
         Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
             Text("Nhắc chạy",fontSize=18.sp,fontWeight=FontWeight.Bold)
-            Text(if(!plan.enabled) "Đang tắt" else
-                "${plan.time} · "+plan.days.sorted().joinToString(", ") { weekdays[it-1] })
+            if(!plan.enabled) Text("Đang tắt") else {
+                Text(plan.time.toString(),color=Green,fontWeight=FontWeight.Bold,fontSize=20.sp)
+                Text(plan.days.sorted().joinToString(", ") { weekdays[it-1] })
+            }
         }
         Icon(Icons.Rounded.Edit,"Sửa lịch nhắc",tint=Green)
     }
     if(blocked) TextButton({ context.notificationSettings() }) {
-        Text("Thông báo bị chặn · Mở cài đặt")
+        Text("Mở cài đặt để bật thông báo")
     }
     Spacer(Modifier.height(12.dp))
     Column(card.padding(14.dp)) {
@@ -68,24 +71,36 @@ private val orange=Color(0xffd36308)
                     colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Green,selectedLabelColor=Color.White))
             }
         }
-        Row(Modifier.padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf(if(month) best.month else best.week,best.personal).forEachIndexed { i,run ->
-                Column(Modifier.weight(1f)) {
-                    Icon(if(i==0) Icons.Rounded.EmojiEvents else Icons.Rounded.Star,null,tint=orange)
-                    Text(if(i==1) "Kỷ lục cá nhân" else if(month) "Tốt nhất tháng" else "Tốt nhất tuần",fontSize=14.sp)
-                    Text(run?.let { km(it.meters)+" km" } ?: "Chưa có",color=Green,
-                        fontWeight=FontWeight.Bold,fontSize=21.sp)
-                }
-            }
-        }
+        RecordRow(if(month) "Tốt nhất tháng" else "Tốt nhất tuần",
+            if(month) best.month else best.week,false,open)
+        HorizontalDivider(color=Color(0xffede1ca))
+        RecordRow("Kỷ lục cá nhân",best.personal,true,open)
     }
-    Spacer(Modifier.height(14.dp))
+    TextButton({ manualPin=!context.pinRunWidget() },Modifier.fillMaxWidth()) {
+        Icon(Icons.Rounded.Widgets,null)
+        Spacer(Modifier.width(8.dp))
+        Text("Thêm tiện ích vào màn hình chính")
+    }
+    if(manualPin) Text("Nhấn giữ vùng trống trên màn hình chính, chọn Tiện ích, tìm My runner rồi kéo vào chỗ trống.",Modifier.padding(bottom=12.dp))
     if(editing) PlanDialog(plan,{ editing=false }) {
         plan=it
         context.savePlan(it)
         editing=false
         if(it.enabled && Build.VERSION.SDK_INT>=33 && !manager.areNotificationsEnabled())
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+@Composable private fun RecordRow(label:String,run:Run?,personal:Boolean,open:(Run)->Unit) {
+    Row(Modifier.fillMaxWidth().clickable(enabled=run!=null) { run?.let(open) }
+        .padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+        Icon(if(personal) Icons.Rounded.Star else Icons.Rounded.EmojiEvents,null,tint=orange)
+        Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
+            Text(label,fontSize=15.sp)
+            Text(run?.let { km(it.meters)+" km" } ?: "Chưa có",color=Green,
+                fontWeight=FontWeight.Bold,fontSize=21.sp)
+        }
+        if(run!=null) Icon(Icons.Rounded.ChevronRight,"Xem đường chạy",tint=Green)
     }
 }
 
@@ -117,7 +132,15 @@ private val orange=Color(0xffd36308)
                     }
                 }
                 if(draft.enabled && draft.days.isEmpty()) Text("Chọn ít nhất một ngày",color=orange)
-                Text("Android có thể gửi trễ khi tiết kiệm pin. Âm thanh và rung theo cài đặt máy.")
+                Text("Khi khóa máy, báo thức có thể hiện toàn màn hình. Khi đang dùng máy, Android có thể hiện thông báo nổi.")
+                if(Build.VERSION.SDK_INT>=34) TextButton({ context.alarmAccess(true) }) {
+                    Text("Quyền báo thức toàn màn hình")
+                }
+                if(Build.VERSION.SDK_INT>=31) TextButton({ context.alarmAccess(false) }) {
+                    Text("Quyền báo thức đúng giờ")
+                }
+                TextButton({ context.startActivity(android.content.Intent(context,AlarmActivity::class.java)
+                    .putExtra("preview",true)) }) { Text("Xem thử màn hình báo thức") }
                 TextButton({ context.notificationSettings() }) { Text("Cài đặt âm thanh và rung") }
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Checkbox(draft.hideRoute,{ draft=draft.copy(hideRoute=it) })

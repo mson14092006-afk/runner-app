@@ -50,6 +50,7 @@ class MainActivity:ComponentActivity() {
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        restoreAfterAlarmPermissionChange()
         if(savedInstanceState==null) handleWidget(intent)
         enableEdgeToEdge()
         Configuration.getInstance().apply {

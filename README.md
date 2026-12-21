@@ -40,7 +40,7 @@ Mở [demo/index.html](demo/index.html) bằng Edge hoặc Chrome. Demo mở th�
 
 ## Cài đặt và cập nhật
 
-Đăng nhập GitHub bằng tài khoản có quyền vào repo, rồi tải APK trong Assets của [bản phát hành mới nhất](https://github.com/mson14092006-afk/runner-app/releases/latest). Bản 1.0.0 trên GitHub dùng chữ ký debug. Bản 1.0.7 dùng cùng khóa release với bản 1.0.6. Android không cho cập nhật trực tiếp giữa hai chữ ký. Nếu đã có lịch sử, hãy giữ bản đang dùng vì gỡ ứng dụng sẽ xóa dữ liệu trên máy.
+Đăng nhập GitHub bằng tài khoản có quyền vào repo, rồi tải APK trong Assets của [bản phát hành mới nhất](https://github.com/mson14092006-afk/runner-app/releases/latest). Bản 1.0.0 trên GitHub dùng chữ ký debug. Bản 1.0.8 dùng cùng khóa release với bản 1.0.7. Android không cho cập nhật trực tiếp giữa hai chữ ký. Nếu đã có lịch sử, hãy giữ bản đang dùng vì gỡ ứng dụng sẽ xóa dữ liệu trên máy.
 
 Giữ Google Play Protect bật. Nếu máy cảnh báo ứng dụng có hại hoặc chặn cài đặt, hãy dừng và kiểm tra nguyên văn cảnh báo. Kiểm tra chữ ký APK và Android Lint không thay thế việc quét trên điện thoại.
 
@@ -48,13 +48,14 @@ Khóa ký release cục bộ và mật khẩu nằm trong thư mục bị Git b�
 
 ## Tài khoản và danh hiệu
 
-Đăng ký bằng email và mật khẩu từ 8 ký tự. Tài khoản Android chỉ dùng trên máy, không xác minh email hay khôi phục qua mạng. Mỗi tài khoản có lịch sử riêng. Chế độ khách giữ lịch sử của bản cũ. Đăng xuất trong Hồ sơ. Demo chỉ giữ tài khoản trong tab hiện tại. Nút “Xem lên cấp 33 · Phantom” minh họa hiệu ứng mà không đổi XP.
+Đăng ký bằng email và mật khẩu từ 8 ký tự. Tài khoản Android chỉ dùng trên máy, không xác minh email hay khôi phục qua mạng. Mỗi tài khoản có lịch sử riêng. Chế độ khách giữ lịch sử của bản cũ. Đăng xuất trong Hồ sơ. Demo chỉ giữ tài khoản trong tab hiện tại. Nút “Xem lên cấp 33 Phantom” minh họa hiệu ứng mà không đổi XP.
 
 ## Nhắc chạy, thành tích và tiện ích Android
 
 - Trong **Hôm nay → Nhắc chạy**, bật lịch, chọn giờ địa phương và một hoặc nhiều ngày, rồi nhấn **Lưu**. Để ngừng, tắt công tắc rồi lưu. Mỗi tài khoản, kể cả khách, có lịch riêng. Đăng xuất hủy báo thức đang chờ, đăng nhập lại khôi phục lịch.
-- Trên Android 13 trở lên, cho phép thông báo để nhận lời nhắc. Chọn **Cài đặt âm thanh và rung** để chỉnh kênh Nhắc chạy. Chế độ im lặng, Không làm phiền và cài đặt Android có thể chặn âm thanh, rung hoặc thông báo. Chạm thông báo mở ứng dụng, không tự chạy GPS.
-- Báo thức dùng AlarmManager gần đúng, không xin quyền báo thức chính xác. Android có thể giao trễ khi máy ngủ hoặc tiết kiệm pin. App tính lại lịch sau khi khởi động máy, cập nhật ứng dụng, chỉnh đồng hồ hoặc đổi múi giờ.
-- **Thành tích** so sánh quãng đường của từng buổi đã lưu, gồm cả buổi dưới 3 phút. Tuần từ thứ Hai đến hết Chủ nhật, tháng theo lịch dương. Ngày là ngày bắt đầu đã lưu của buổi chạy. Kỷ lục cá nhân lấy từ toàn bộ lịch sử tài khoản. Quy tắc XP và chuỗi giữ nguyên.
-- Nhấn giữ màn hình chính, mở danh sách tiện ích và thêm **Đường chạy gần nhất**. Chạm tiện ích để mở chi tiết buổi chạy đang hiển thị. Nếu đang ghi hoặc tổng kết buổi mới, ứng dụng giữ nguyên màn hình hiện tại. Hình thu nhỏ vẽ các đoạn đã lưu ngay trên máy, không tải bản đồ. Buổi thiếu tọa độ vẫn hiện quãng đường và thời lượng. Kéo rộng tiện ích để xem rõ hơn.
+- Trên Android 13 trở lên, cho phép thông báo. Trong **Nhắc chạy**, chọn **Xem thử màn hình báo thức** để xem hình người chạy mà không phát âm thanh. Khi báo thức thật reo, chọn **Tôi đã biết** trên màn hình hoặc thông báo để tắt lần này và giữ lịch tiếp theo. Báo thức tự hết sau 5 phút, không tự bật GPS.
+- Trên Android 14 trở lên, kiểm tra **Quyền báo thức toàn màn hình**. Android có thể chỉ hiện thông báo nổi khi đang dùng máy. Âm thanh và rung theo kênh Báo thức chạy bộ và cài đặt hệ thống. Trên Android 12 trở lên, nếu thiếu **Quyền báo thức đúng giờ**, báo thức có thể đến trễ. Sau khi thu hồi quyền báo thức chính xác, mở lại ứng dụng để đặt lịch gần đúng.
+- Ứng dụng tính lại lịch khi khởi động lại máy, cập nhật ứng dụng, chỉnh đồng hồ hoặc đổi múi giờ.
+- **Thành tích** so sánh quãng đường của từng buổi đã lưu, gồm cả buổi dưới 3 phút. Tuần từ thứ Hai đến hết Chủ nhật, tháng theo lịch dương. Ngày là ngày bắt đầu đã lưu của buổi chạy. Kỷ lục cá nhân nằm ở hàng riêng và lấy từ toàn bộ lịch sử tài khoản. Chạm từng thành tích để xem chi tiết và đường chạy nếu có điểm GPS. Quy tắc XP và chuỗi giữ nguyên.
+- Trong **Hôm nay**, chọn **Thêm tiện ích vào màn hình chính** và xác nhận. Nếu máy không hỗ trợ ghim trực tiếp, nhấn giữ vùng trống trên màn hình chính, mở **Tiện ích**, tìm **My runner** rồi kéo tiện ích ra ngoài. Chạm tiện ích để mở chi tiết buổi chạy đang hiển thị. Nếu đang ghi hoặc tổng kết buổi mới, ứng dụng giữ nguyên màn hình hiện tại. Hình thu nhỏ vẽ các đoạn đã lưu ngay trên máy, không tải bản đồ. Buổi thiếu tọa độ vẫn hiện quãng đường và thời lượng. Kéo rộng tiện ích để xem rõ hơn.
 - Người khác có thể nhìn thấy lộ trình trên màn hình chính. Chọn **Ẩn đường chạy trên tiện ích** trong hộp thoại Nhắc chạy rồi lưu để chỉ hiện thông tin tóm tắt. Lịch và tùy chọn này nằm trong SharedPreferences, không đổi schema Room.

@@ -18,6 +18,18 @@ internal fun Context.widgetIntent(runId:String?) =
     Intent(this,MainActivity::class.java).setAction(WIDGET_RUN)
         .putExtra(WIDGET_RUN,runId).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
+fun Context.pinRunWidget():Boolean {
+    val manager=AppWidgetManager.getInstance(this)
+    return try {
+        manager.isRequestPinAppWidgetSupported &&
+            manager.requestPinAppWidget(ComponentName(this,RunWidget::class.java),null,null)
+    } catch(_:IllegalStateException) {
+        false
+    } catch(_:SecurityException) {
+        false
+    }
+}
+
 fun Context.updateWidgets() {
     sendBroadcast(Intent(this,RunWidget::class.java).setAction("vn.stride.UPDATE"))
 }
@@ -62,7 +74,7 @@ class RunWidget:AppWidgetProvider() {
                 val summary=when {
                     account==null -> "Mở My runner để đăng nhập"
                     run==null -> "Lưu buổi chạy đầu tiên"
-                    else -> "${km(run.meters)} km · ${duration(run.ms)}"
+                    else -> "${km(run.meters)} km    ${duration(run.ms)}"
                 }
                 val views=ids.associateWith { id ->
                     val options=manager.getAppWidgetOptions(id)
@@ -87,6 +99,7 @@ internal fun widgetViews(app:Context,summary:String,bitmap:Bitmap?,compact:Boole
         setTextViewText(R.id.summary,summary)
         setViewVisibility(R.id.title,if(compact) View.GONE else View.VISIBLE)
         setTextViewTextSize(R.id.summary,android.util.TypedValue.COMPLEX_UNIT_SP,if(compact) 15f else 20f)
+        setViewVisibility(R.id.route,if(bitmap==null) View.GONE else View.VISIBLE)
         if(bitmap==null) setImageViewResource(R.id.route,0)
         else setImageViewBitmap(R.id.route,bitmap)
         setViewVisibility(R.id.footer,if(next==null) View.GONE else View.VISIBLE)
