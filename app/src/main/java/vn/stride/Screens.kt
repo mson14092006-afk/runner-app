@@ -104,18 +104,16 @@ fun speed(m:Double,ms:Long)="%.1f".format(vi,if(ms==0L) 0.0 else m*3600/ms)
                 StreakTile("Chuỗi hiện tại",count,Icons.Rounded.LocalFireDepartment,Modifier.weight(1f))
                 StreakTile("Chuỗi dài nhất",longest,Icons.Rounded.EmojiEvents,Modifier.weight(1f))
             }
-            Action("Bắt đầu chạy",Icons.Rounded.PlayArrow,start)
-            Spacer(Modifier.height(16.dp))
-            Rank(p) { tab(2) }
-            Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().clickable(enabled=last!=null) { last?.let(open) },horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("Lần chạy gần nhất",fontWeight=FontWeight.Bold,fontSize=19.sp)
                 if(last!=null) Icon(Icons.Rounded.ChevronRight,"Xem buổi chạy")
             }
             if(last==null) Text("Chưa có buổi chạy nào",Modifier.padding(vertical=24.dp))
             else Stats(last.meters,last.ms)
-            Spacer(Modifier.height(8.dp))
+            Action("Bắt đầu chạy",Icons.Rounded.PlayArrow,start)
+            Spacer(Modifier.height(16.dp))
             TrainingCards(remember(runs,today) { records(runs,today) },open,runs,today)
+            Rank(p) { tab(2) }
         }
     }
 }

@@ -84,6 +84,20 @@ jobs:
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: 'platforms;android-35 build-tools;34.0.0'
+      - name: Prepare release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.10 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            draft=$(gh release view v1.0.10 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+            test "$draft" = true
+          else
+            printf '%s\n\n' '> Bản nháp chờ APK ký bằng khóa release cũ. Chưa có bản cài đặt cập nhật.' > "$RUNNER_TEMP/draft-notes.md"
+            cat docs/release-v1.0.10.md >> "$RUNNER_TEMP/draft-notes.md"
+            gh release create v1.0.10 --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title 'My runner 1.0.10' --notes-file "$RUNNER_TEMP/draft-notes.md"
+          fi
       - name: Restore existing release signing key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -122,12 +136,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v1.0.10 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo '::error::Release v1.0.10 already exists; refusing to overwrite it.'
-            exit 1
-          fi
-          gh release create v1.0.10 dist/My-runner-1.0.10.apk dist/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          draft=$(gh release view v1.0.10 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+          test "$draft" = true
+          gh release upload v1.0.10 dist/My-runner-1.0.10.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          gh release edit v1.0.10 --draft=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title 'My runner 1.0.10' --notes-file docs/release-v1.0.10.md
       - name: Remove temporary signing key
         if: always()

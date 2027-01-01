@@ -84,6 +84,36 @@ class UiTest {
         Assert.assertEquals(listOf(week,month,personal),opened)
     }
 
+    @Test fun periodSelectorKeepsTotalsAndBestRunInTheSelectedPeriod() {
+        val today=java.time.LocalDate.of(2027,1,1)
+        val runs=listOf(
+            Run("jan",1,"2027-01-01",600000,1000.0),
+            Run("dec",2,"2026-12-29",1200000,2000.0),
+            Run("record",3,"2026-12-10",1800000,9000.0))
+        val opened=mutableListOf<String>()
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                RunnerTheme {
+                    androidx.compose.material3.Surface {
+                        AchievementCard(records(runs,today),runs,today) { opened.add(it.id) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Tuần").assertIsSelected()
+        compose.onNodeWithText("Tháng").assertIsNotSelected()
+        compose.onNodeWithText("3,00").assertExists()
+        compose.onNodeWithText("Tốt nhất tuần").performClick()
+        compose.onNodeWithText("Tháng").performClick()
+        compose.onNodeWithText("Tháng").assertIsSelected()
+        compose.onNodeWithText("Tuần").assertIsNotSelected()
+        compose.onNodeWithText("3,00").assertDoesNotExist()
+        compose.onNodeWithText("Tốt nhất tháng").performClick()
+        compose.onNodeWithText("9,00 km").assertExists()
+        compose.onNodeWithText("Kỷ lục cá nhân").performClick()
+        Assert.assertEquals(listOf("dec","jan","record"),opened)
+    }
+
     @Test fun calendarStarsEverySavedDayOnce() {
         val today=java.time.LocalDate.of(2026,12,21)
         val runs=listOf(

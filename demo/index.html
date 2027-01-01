@@ -104,13 +104,23 @@ button:focus-visible,[onclick]:focus-visible{outline:3px solid var(--gold);outli
 progress{appearance:none;border:0;background:var(--line);border-radius:10px;overflow:hidden;height:8px}
 progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--accent);border-radius:10px}
 [data-theme=dark] .scenery{filter:saturate(.65) brightness(.65)}
+#records{padding:18px;border:1px solid var(--line);border-radius:26px;box-shadow:none}
+.achievement-heading{display:flex;align-items:center;gap:12px}.achievement-heading h3{font-size:21px;letter-spacing:-.5px}.achievement-heading small{font-size:12px}
+.award-icon{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;background:color-mix(in srgb,var(--gold) 12%,var(--surface));border-radius:14px;color:var(--gold)}.award-icon svg{width:22px;height:22px;border-radius:0;box-shadow:none;margin:0}
+.period-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);padding:4px;border-radius:18px;margin:16px 0 12px;position:relative}
+.period-switch:before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc(50% - 6px);background:var(--accent);border-radius:14px;transition:transform .25s ease}.period-switch.monthly:before{transform:translateX(calc(100% + 4px))}
+.period-switch button{position:relative;display:flex;justify-content:center;align-items:center;gap:7px;padding:12px;z-index:1;font-size:15px;color:var(--muted);transition:color .2s}.period-switch button[aria-selected=true]{color:var(--on-accent)}.period-switch svg{width:18px;height:18px}
+.period-panel{animation:period-in .22s ease}.period-range{display:block;font-size:12px;margin:0 0 10px}
+.best-run{display:block;width:100%;text-align:left;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--soft));color:var(--accent)}.best-run b{font-size:14px}.best-run>strong{display:block;font-size:42px;font-weight:850;letter-spacing:-1px;line-height:1.2;margin:8px 0}.best-run em{font-size:18px;font-style:normal;font-weight:500;letter-spacing:0}.best-run small{display:block;font-size:12px;color:var(--accent)}
+.period-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:16px 0}.period-metrics strong{font-size:21px;display:block;color:var(--accent);letter-spacing:-.6px}.period-metrics small{font-size:11px;display:block}.personal-record{border-top:1px solid var(--line);padding-top:4px}.personal-record button{gap:12px}.personal-record button>span:nth-child(2){flex:1}.personal-record strong{margin:0!important;font-size:23px!important;color:var(--accent)}
+@keyframes period-in{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @keyframes gem-orbit{to{transform:rotate(360deg)}}@keyframes gem-twinkle{0%,100%{opacity:.35;scale:.7}50%{opacity:1;scale:1.15}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.emblem .spark{opacity:.8}.promo button{opacity:1}}
 </style>
 <aside><svg style="display:none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><path fill="#0b502f" d="M0 0H108V108H0Z"/><path fill="#ff781f" d="M52 21C56 36 28 40 28 63C28 91 82 91 81 58L76 41Q73 53 66 49Q71 30 52 21Z"/><path fill="#ffdc52" d="M52 45C51 57 37 58 37 69Q39 80 53 81Q75 79 72 60Q63 69 52 45Z"/><path fill="#0b502f" d="M37 74L49 64L52 55L45 59L41 56L51 48L60 50L65 57L74 54L74 59L63 64L58 59L55 66L63 70L60 81H54L56 74L49 70L40 78Z M56 42A5 5 0 1 1 66 42A5 5 0 1 1 56 42Z"/></svg><h1>My runner</h1>
 <button class="widget" id="widget" onclick="if(!active&&user&&runs.length)work(runs[0])"></button>
 <b>Chạy thử trên Chrome</b>
-<p>Xem thành tích Tuần và Tháng cùng lúc. Chạm vào thành tích để xem buổi chạy. Chọn Nhắc chạy để chỉnh tiện ích.</p>
+<p>Chuyển Tuần / Tháng để xem thành tích từng kỳ. Chạm vào thành tích để xem buổi chạy. Chọn Nhắc chạy để chỉnh tiện ích.</p>
 <label>Dữ liệu<select id="mode" onchange="restart()"><option>Có lịch sử</option><option>Mới cài</option></select></label>
 <label>Tốc độ<select id="rate"><option value="60">60×</option><option value="10">10×</option><option value="1">1×</option></select></label>
 <button onclick="preview()">✦ Xem lên cấp 33 Phantom</button><button onclick="restart()">↻ Đặt lại demo</button><p><small>GPS và lịch nhắc được mô phỏng. Dữ liệu chỉ có trong tab này. Demo dùng quy tắc XP cũ và tự lưu khi bấm Kết thúc.</small></p></aside>
@@ -260,15 +270,29 @@ function savePlan(event){
  show(0)
  view.scrollTop=scroll
 }
+function switchPeriod(month){
+ monthly=month
+ const container=$('#records')
+ container.innerHTML=records()
+ container.querySelector('[aria-selected=true]').focus({preventScroll:true})
+}
 function records(){
  const now=new Date(),monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(now.getDate()-(now.getDay()+6)%7)
- const first=new Date(now.getFullYear(),now.getMonth(),1),weekEnd=new Date(monday),monthEnd=new Date(first)
- weekEnd.setDate(weekEnd.getDate()+7);monthEnd.setMonth(monthEnd.getMonth()+1)
- function best(list){return list.reduce((a,b)=>!a||b.km>a.km?b:a,null)}
- function tile(label,from,until){const list=runs.filter(r=>r.d>=from&&r.d<until),r=best(list)
- return `<div class="period"><b>${label}</b><strong>${fmt(list.reduce((s,r)=>s+r.km,0))} km</strong><small>${list.length} buổi · ${new Set(list.map(r=>r.d)).size} ngày</small><small>${time(list.reduce((s,r)=>s+r.t,0))}</small><button ${r?'onclick="work(runs['+runs.indexOf(r)+'])"':'disabled'}>Tốt nhất ${label.toLowerCase()}<b>${r?fmt(r.km)+' km ›':'Chưa có'}</b></button></div>`}
- const r=best(runs)
- return `<h3>Thành tích</h3><small>Quãng đường và buổi chạy tốt nhất</small><div class="period-grid">${tile('Tuần',monday,weekEnd)}${tile('Tháng',first,monthEnd)}</div><div class="results"><button ${r?'onclick="work(runs['+runs.indexOf(r)+'])"':'disabled'}>${glyph('crown')}Kỷ lục cá nhân<strong>${r?fmt(r.km)+' km':'Chưa có'}</strong></button></div>`
+ const first=new Date(now.getFullYear(),now.getMonth(),1),from=monthly?first:monday,until=new Date(from)
+ if(monthly)until.setMonth(until.getMonth()+1);else until.setDate(until.getDate()+7)
+ const period=monthly?'tháng':'tuần',list=runs.filter(r=>r.d>=from&&r.d<until)
+ const best=list=>list.reduce((a,b)=>!a||b.km>a.km?b:a,null),r=best(list),personal=best(runs)
+ const lastDay=new Date(until);lastDay.setDate(lastDay.getDate()-1)
+ const date=d=>d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})
+ const range=monthly?'Tháng '+(now.getMonth()+1)+', '+now.getFullYear():date(from)+' – '+date(lastDay)
+ const open=r?'onclick="work(runs['+runs.indexOf(r)+'])"':'disabled'
+ return `<div class="achievement-heading"><span class="award-icon">${glyph('cup')}</span><div><h3>Thành tích</h3><small>Mỗi bước chạy, một dấu mốc</small></div></div>
+ <div class="period-switch ${monthly?'monthly':''}" role="tablist" aria-label="Kỳ thành tích">${['Tuần','Tháng'].map((label,i)=>`<button role="tab" id="period-tab-${i}" aria-controls="period-panel" aria-selected="${monthly===!!i}" onclick="switchPeriod(${!!i})">${icon(1)}${label}</button>`).join('')}</div>
+ <section id="period-panel" class="period-panel" role="tabpanel" aria-labelledby="period-tab-${monthly?1:0}">
+ <small class="period-range">${range}</small>
+ <button class="best-run" ${open}><span class="row"><b>Tốt nhất ${period}</b>${r?'<span>↗</span>':''}</span><strong>${r?fmt(r.km):'—'}<em> km</em></strong><small>${r?'◷ '+time(r.t)+'　 ·　 '+fmt(r.t?r.km*3600/r.t:0)+' km/h':'Lưu buổi chạy đầu tiên để ghi dấu mốc'}</small></button>
+ <div class="period-metrics"><div><strong>${fmt(list.reduce((s,r)=>s+r.km,0))}</strong><small>Tổng km</small></div><div><strong>${list.length}</strong><small>Buổi chạy</small></div><div><strong>${new Set(list.map(r=>r.d)).size}</strong><small>Ngày chạy</small></div></div></section>
+ <div class="results personal-record"><button ${personal?'onclick="work(runs['+runs.indexOf(personal)+'])"':'disabled'}><span class="award-icon">${glyph('crown')}</span><span>Kỷ lục cá nhân<strong>${personal?fmt(personal.km)+' km':'Chưa có'}</strong></span></button></div>`
 }
 function home(){
  const plan=schedule()
