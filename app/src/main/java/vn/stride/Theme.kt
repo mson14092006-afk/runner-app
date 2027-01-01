@@ -14,6 +14,8 @@ import androidx.core.view.WindowCompat
 
 private val DayColors=lightColorScheme(
     primary=Color(0xff165c3b),onPrimary=Color.White,
+    primaryContainer=Color(0xffd8eed9),onPrimaryContainer=Color(0xff12452b),
+    tertiaryContainer=Color(0xffffedd2),onTertiaryContainer=Color(0xff944612),
     background=Color(0xfff7f8f2),onBackground=Color(0xff182a21),
     surface=Color(0xffffffff),onSurface=Color(0xff182a21),
     surfaceVariant=Color(0xffe7efe4),onSurfaceVariant=Color(0xff4a5e50),
@@ -21,6 +23,8 @@ private val DayColors=lightColorScheme(
     outline=Color(0xff748477),outlineVariant=Color(0xffd8e2d5))
 private val NightColors=darkColorScheme(
     primary=Color(0xffa8e6b8),onPrimary=Color(0xff103923),
+    primaryContainer=Color(0xff264c36),onPrimaryContainer=Color(0xffd6f5dd),
+    tertiaryContainer=Color(0xff473323),onTertiaryContainer=Color(0xffffca91),
     background=Color(0xff101b16),onBackground=Color(0xffe5efe7),
     surface=Color(0xff192820),onSurface=Color(0xffe5efe7),
     surfaceVariant=Color(0xff25392d),onSurfaceVariant=Color(0xffbacdbd),

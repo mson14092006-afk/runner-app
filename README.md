@@ -64,7 +64,13 @@ Khóa ký release cục bộ và mật khẩu nằm trong thư mục bị Git b�
 ## Giao diện Hôm nay và huy hiệu
 
 - Hai ô chuỗi hiển thị chuỗi hiện tại và chuỗi dài nhất của tài khoản đang dùng. Chuỗi dài nhất được tính từ toàn bộ lịch sử đã lưu, chỉ tính ngày có buổi đủ 3 phút, mỗi ngày tính một lần. Đứt chuỗi hiện tại không xóa kỷ lục cũ.
-- Thành tích Tuần và Tháng hiển thị cùng lúc: tổng quãng đường, số buổi, số ngày, thời lượng và buổi có quãng đường dài nhất. Có thể chạm vào buổi tốt nhất hoặc kỷ lục cá nhân để xem chi tiết. Tuần bắt đầu thứ Hai; thống kê bao gồm các buổi đã lưu dưới 3 phút như trước.
+- Thanh chọn Tuần / Tháng chuyển giữa hai kỳ: tổng quãng đường, số buổi, số ngày, thời lượng và buổi có quãng đường dài nhất. Có thể chạm vào buổi tốt nhất hoặc kỷ lục cá nhân để xem chi tiết. Tuần bắt đầu thứ Hai; thống kê bao gồm các buổi đã lưu dưới 3 phút như trước.
 - Nút mặt trăng/mặt trời ở đầu Hôm nay đổi sáng/tối và ghi nhớ lựa chọn trên thiết bị, kể cả khi mở lại ứng dụng. Lần đầu dùng theo chế độ hệ thống. Màu nền, chữ, thẻ, lịch, hồ sơ và tổng kết dùng chung bảng màu.
 - Huy hiệu từ Phantom trở lên có viền ánh kim và ba sao sáng nhẹ, màu riêng cho từng rank. Chỉ huy hiệu đã mở mới chuyển động. Tắt hoạt ảnh trong cài đặt Android sẽ giữ huy hiệu tĩnh; demo hỗ trợ `prefers-reduced-motion`.
-- Demo có cùng bố cục và nút giao diện, lưu lựa chọn sáng/tối trong trình duyệt. Demo vẫn dùng quy tắc XP/chuỗi cũ đã mô tả ở trên; thay đổi này không đổi điều kiện XP, cấp hay dữ liệu lịch sử Android.
+- Demo có cùng bố cục, thanh chuyển Tuần / Tháng và nút giao diện, lưu lựa chọn sáng/tối trong trình duyệt. Demo vẫn dùng quy tắc XP/chuỗi cũ đã mô tả ở trên; thay đổi này không đổi điều kiện XP, cấp hay dữ liệu lịch sử Android.
+
+## Build và release trên GitHub Actions
+
+Workflow `Android build and release` chạy test, Android Lint và build APK khi cập nhật PR hoặc nhánh chính. APK ứng viên và báo cáo nằm trong Artifacts của lượt chạy; APK release chưa ký không cài được, APK debug dùng để thử.
+
+Để phát hành bản cập nhật giữ dữ liệu, cấu hình bốn Actions secrets: `ANDROID_KEYSTORE_BASE64` (base64 của khóa release cũ), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Không đưa khóa hoặc mật khẩu vào repo. Khi bản đã kiểm thử được merge vào `main`, workflow ký release, kiểm tra chữ ký khớp APK 1.0.9 rồi mới tạo release 1.0.10 kèm SHA256SUMS. Thiếu khóa hoặc chữ ký khác sẽ dừng phát hành. Có thể chạy lại qua Run workflow trên nhánh main sau khi bổ sung secrets.

@@ -34,7 +34,10 @@ class UiTest {
     @Test fun reminderAndPeriod() {
         compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
         compose.onNodeWithText("Tốt nhất tuần").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tuần",useUnmergedTree=true).assertExists()
+        compose.onNodeWithText("Tháng").performScrollTo().performClick()
         compose.onNodeWithText("Tốt nhất tháng").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tốt nhất tuần").assertDoesNotExist()
         compose.onNodeWithText("Nhắc chạy").performScrollTo().performClick()
         compose.onNode(isToggleable() and hasClickAction() and
             androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role,androidx.compose.ui.semantics.Role.Switch)).performClick()
@@ -67,12 +70,15 @@ class UiTest {
         compose.runOnUiThread {
             compose.activity.setContent {
                 androidx.compose.foundation.layout.Column {
-                    TrainingCards(Records(week,month,personal)) { opened.add(it) }
+                    TrainingCards(Records(week,month,personal),{ opened.add(it) })
                 }
             }
         }
         compose.onNodeWithText("Tốt nhất tuần").performClick()
+        compose.onNodeWithText("Tháng").performClick()
         compose.onNodeWithText("Tốt nhất tháng").performClick()
+        compose.onNodeWithText("Tuần").performClick()
+        compose.onNodeWithText("Tốt nhất tuần").assertExists()
         compose.onNodeWithText("Kỷ lục cá nhân").performClick()
         compose.onNodeWithText("Thêm tiện ích vào màn hình chính").assertExists()
         Assert.assertEquals(listOf(week,month,personal),opened)
