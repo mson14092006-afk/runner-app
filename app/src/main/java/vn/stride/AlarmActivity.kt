@@ -57,15 +57,15 @@ class AlarmActivity:ComponentActivity() {
                     clock=LocalTime.now()
                 }
             }
-            MaterialTheme(colorScheme=lightColorScheme(primary=Green,onPrimary=Cream)) {
-                Column(Modifier.fillMaxSize().background(Cream).safeDrawingPadding()
+            RunnerTheme {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
                     .verticalScroll(rememberScrollState()).padding(vertical=28.dp),
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    Text(if(preview) "Xem thử báo thức" else "My runner",color=Green,fontSize=20.sp)
-                    Text(clock.withSecond(0).withNano(0).toString(),color=Green,
+                    Text(if(preview) "Xem thử báo thức" else "My runner",color=MaterialTheme.colorScheme.primary,fontSize=20.sp)
+                    Text(clock.withSecond(0).withNano(0).toString(),color=MaterialTheme.colorScheme.primary,
                         fontSize=64.sp,fontWeight=FontWeight.ExtraBold)
                     Landscape(Modifier.fillMaxWidth().aspectRatio(360f/170))
-                    Text("Đến giờ chạy bộ!",Modifier.padding(vertical=24.dp),color=Green,
+                    Text("Đến giờ chạy bộ!",Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.primary,
                         fontSize=30.sp,fontWeight=FontWeight.Bold)
                     Box(Modifier.padding(horizontal=24.dp)) {
                         Action("Tôi đã biết",Icons.Rounded.Check,::acknowledge)

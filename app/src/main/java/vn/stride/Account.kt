@@ -54,7 +54,7 @@ fun Context.authenticate(email:String,password:String,register:Boolean,name:Stri
             label={Text("Tên nhân vật")},singleLine=true,enabled=!busy)
         OutlinedTextField(email,{email=it},Modifier.fillMaxWidth(),label={Text("Email")},singleLine=true)
         OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text("Mật khẩu")},singleLine=true,visualTransformation=PasswordVisualTransformation())
-        if(error.isNotEmpty())Text(error,color=Orange)
+        if(error.isNotEmpty())Text(error,color=MaterialTheme.colorScheme.tertiary)
         Button({
             val user=email.trim().lowercase()
             val secret=password

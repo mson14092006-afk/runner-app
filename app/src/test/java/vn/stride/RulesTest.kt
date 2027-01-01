@@ -31,6 +31,21 @@ class RulesTest {
         assertEquals(3,streak(days+today+today,today))
         assertEquals(0,streak(days,today.plusDays(1)))
     }
+    @Test fun longestChainSurvivesABrokenCurrentChain() {
+        val today=LocalDate.of(2027,1,1)
+        assertEquals(0,longestStreak(emptySet()))
+        assertEquals(1,longestStreak(setOf(today)))
+        val history=setOf(today.minusDays(8),today.minusDays(10),today.minusDays(9),
+            today.minusDays(7),today.minusDays(1),today)
+        assertEquals(4,longestStreak(history))
+        assertEquals(2,streak(history,today))
+        assertEquals(4,longestStreak(history+today))
+        assertEquals(4,longestStreak(history)) // Still four after the current streak expires.
+        assertEquals(0,streak(history,today.plusDays(2)))
+        assertEquals(3,longestStreak(setOf(LocalDate.of(2024,2,28),
+            LocalDate.of(2024,2,29),LocalDate.of(2024,3,1))))
+    }
+
     @Test fun pauseAndFilter() {
         val s=Session(0)
         fun point(t:Long,x:Double,error:Float=4f)=s.accept(Fix(0.0,x,t,error),t)
