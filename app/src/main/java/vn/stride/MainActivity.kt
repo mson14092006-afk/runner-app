@@ -60,8 +60,8 @@ class MainActivity:ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme(colorScheme=lightColorScheme(primary=Green,background=Cream,onBackground=Ink,surface=Cream,onSurface=Ink)) {
-                Surface(Modifier.fillMaxSize(),color=Cream,contentColor=Ink) {
+            RunnerTheme {
+                Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground) {
                     Box(Modifier.safeDrawingPadding()) {
                         var user by remember { mutableStateOf(owner()) }
                         val account=user
@@ -164,10 +164,10 @@ class MainActivity:ComponentActivity() {
                         else -> Profile(p,account,logout)
                     }
                 }
-                HorizontalDivider(color=Color(0xffe7e1cf))
+                HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth()) {
                     listOf("Hôm nay","Lịch","Hồ sơ").forEachIndexed { index,label ->
-                        val tint=if(index==tab) Green else Color(0xff555d58)
+                        val tint=if(index==tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         Column(Modifier.weight(1f).clickable { tab=index }.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             Icon(listOf(Icons.Rounded.Home,Icons.Rounded.CalendarMonth,Icons.Rounded.Person)[index],null,tint=tint)
                             Text(label,color=tint,fontWeight=if(index==tab) FontWeight.Bold else FontWeight.Normal,fontSize=14.sp)
@@ -189,7 +189,7 @@ class MainActivity:ComponentActivity() {
             onDismissRequest={ confirm=false },
             title={ Text("Bạn có chắc muốn hủy?") },
             text={ Text("Buổi tập sẽ không được lưu") },
-            confirmButton={ TextButton({ confirm=false; command("discard") }) { Text("Có",color=Orange) } },
+            confirmButton={ TextButton({ confirm=false; command("discard") }) { Text("Có",color=MaterialTheme.colorScheme.tertiary) } },
             dismissButton={ TextButton({ confirm=false }) { Text("Không") } }
         )
     }
@@ -201,20 +201,20 @@ class MainActivity:ComponentActivity() {
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-            Text(title,fontWeight=FontWeight.ExtraBold,fontSize=22.sp,color=Green)
+            Text(title,fontWeight=FontWeight.ExtraBold,fontSize=22.sp,color=MaterialTheme.colorScheme.primary)
         }
-        Box(Modifier.weight(1f).fillMaxWidth().background(Leaf),contentAlignment=Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center) {
             if(data.path.isNotEmpty()) RouteMap(data.path,result!=null || reviewing)
-            else Text(if(result==null && !reviewing) "Chờ di chuyển" else "Không có điểm GPS",color=Green)
+            else Text(if(result==null && !reviewing) "Chờ di chuyển" else "Không có điểm GPS",color=MaterialTheme.colorScheme.primary)
             if(result==null && data.weak && !data.paused) Text("Đang tìm tín hiệu GPS",Modifier.align(Alignment.TopCenter)
-                .padding(12.dp).background(Cream,CircleShape).padding(10.dp),color=Orange,fontWeight=FontWeight.Bold)
+                .padding(12.dp).background(MaterialTheme.colorScheme.background,CircleShape).padding(10.dp),color=MaterialTheme.colorScheme.tertiary,fontWeight=FontWeight.Bold)
         }
         Column(Modifier.padding(horizontal=16.dp).padding(bottom=12.dp)) {
-            if(data.abnormal && !data.paused) Text("Phát hiện tốc độ bất thường",color=Orange,fontWeight=FontWeight.Bold)
+            if(data.abnormal && !data.paused) Text("Phát hiện tốc độ bất thường",color=MaterialTheme.colorScheme.tertiary,fontWeight=FontWeight.Bold)
             Stats(data.meters,data.ms,true,reviewing || result!=null)
             if(result!=null) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-                    Text("+${result.xp} XP",fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=Green)
+                    Text("+${result.xp} XP",fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=MaterialTheme.colorScheme.primary)
                     if(fresh && count>0) {
                         Flame(50.dp,result.grew)
                         Chain(count)
@@ -225,9 +225,9 @@ class MainActivity:ComponentActivity() {
                 Action(if(fresh) "Về trang chủ" else "Quay lại",Icons.Rounded.Check,close)
             } else if(data.saving) Text("Đang lưu…") else if(reviewing) {
                 Text("+${reward(data.ms,data.meters,first)} XP",Modifier.align(Alignment.CenterHorizontally),
-                    fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=Green)
+                    fontWeight=FontWeight.ExtraBold,fontSize=23.sp,color=MaterialTheme.colorScheme.primary)
                 if(data.ms<QUALIFY) Text("Cần 3 phút vận động để nhận XP và tính chuỗi",fontSize=14.sp)
-                data.error?.let { Text(it,color=Orange) }
+                data.error?.let { Text(it,color=MaterialTheme.colorScheme.tertiary) }
                 Row(Modifier.fillMaxWidth().padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     OutlinedButton({ confirm=true },Modifier.weight(1f).height(56.dp),shape=RoundedCornerShape(18.dp)) {
                         Text("Hủy",fontSize=19.sp)
@@ -237,7 +237,7 @@ class MainActivity:ComponentActivity() {
                     }
                 }
             } else {
-                data.error?.let { Text(it,color=Orange) }
+                data.error?.let { Text(it,color=MaterialTheme.colorScheme.tertiary) }
                 if(data.paused) Action("Tiếp tục",Icons.Rounded.PlayArrow) { command("resume") }
                 else Action("Tạm dừng",Icons.Rounded.Pause) { command("pause") }
                 TextButton({ command("finish") },Modifier.fillMaxWidth()) {
@@ -250,6 +250,7 @@ class MainActivity:ComponentActivity() {
 
 @Composable fun RouteMap(path:List<List<Fix>>,finished:Boolean) {
     val context=androidx.compose.ui.platform.LocalContext.current
+    val routeColor=MaterialTheme.colorScheme.primary
     val map=remember {
         MapView(context).apply {
             setMultiTouchControls(true)
@@ -261,13 +262,13 @@ class MainActivity:ComponentActivity() {
         map.onResume()
         onDispose { map.onPause(); map.onDetach() }
     }
-    LaunchedEffect(path,finished) {
+    LaunchedEffect(path,finished,routeColor) {
         map.overlays.clear()
         val points=path.map { part -> part.map { GeoPoint(it.lat,it.lon) } }
         points.forEach { part ->
             map.overlays.add(Polyline(map).apply {
                 setPoints(part)
-                outlinePaint.color=Green.toArgb()
+                outlinePaint.color=routeColor.toArgb()
                 outlinePaint.strokeWidth=5.dp.value*context.resources.displayMetrics.density
             })
         }
@@ -278,7 +279,7 @@ class MainActivity:ComponentActivity() {
                 setAnchor(.5f,.5f)
                 icon=android.graphics.drawable.GradientDrawable().apply {
                     shape=android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Green.toArgb())
+                    setColor(routeColor.toArgb())
                     setStroke(5,android.graphics.Color.WHITE)
                     setSize(38,38)
                 }
@@ -292,14 +293,14 @@ class MainActivity:ComponentActivity() {
     }
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory={map},modifier=Modifier.fillMaxSize())
-        Text("© OpenStreetMap contributors",Modifier.align(Alignment.BottomStart).background(Cream.copy(alpha=.9f))
+        Text("© OpenStreetMap contributors",Modifier.align(Alignment.BottomStart).background(MaterialTheme.colorScheme.background.copy(alpha=.9f))
             .clickable { context.startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/copyright"))) }
             .padding(horizontal=4.dp),fontSize=11.sp)
         SmallFloatingActionButton(onClick={
             val last=path.last().last()
             map.controller.animateTo(GeoPoint(last.lat,last.lon),17.0,300L)
-        },modifier=Modifier.align(Alignment.BottomEnd).padding(12.dp),containerColor=Cream) {
-            Icon(Icons.Rounded.MyLocation,"Về vị trí cuối",tint=Green)
+        },modifier=Modifier.align(Alignment.BottomEnd).padding(12.dp),containerColor=MaterialTheme.colorScheme.background) {
+            Icon(Icons.Rounded.MyLocation,"Về vị trí cuối",tint=MaterialTheme.colorScheme.primary)
         }
     }
 }

@@ -60,3 +60,11 @@ Khóa ký release cục bộ và mật khẩu nằm trong thư mục bị Git b�
 - Trong **Hôm nay**, chọn **Thêm tiện ích vào màn hình chính** và xác nhận. Nếu máy không hỗ trợ ghim trực tiếp, nhấn giữ vùng trống trên màn hình chính, mở **Tiện ích**, tìm **My runner** rồi kéo tiện ích ra ngoài. Chọn kích thước 4 × 3 để dễ đọc. Chạm vào bất kỳ vị trí nào trên tiện ích để mở **Hôm nay**. Nếu đang ghi hoặc tổng kết buổi chạy, app giữ nguyên phiên hiện tại.
 - Lịch trên tiện ích hiển thị tuần từ thứ Hai đến Chủ nhật. Viền cam đánh dấu hôm nay. Mỗi ngày có buổi đã lưu được tô xanh và gắn một sao. Lửa nhỏ khi chuỗi đạt 1–3 ngày, lửa lớn từ ngày thứ 4 và ẩn khi chưa có chuỗi. Màn hình chính của máy điều khiển việc phát hoạt ảnh.
 - Phần dưới hiển thị thời lượng và giờ bắt đầu buổi gần nhất cùng giờ nhắc tiếp theo. Khi tắt nhắc, thay giờ nhắc bằng số ngày đã chạy trong tuần. Tiện ích không đọc tọa độ hoặc hiển thị lộ trình. Tùy chọn ẩn đường chạy cũ trên Android đã được bỏ. Dữ liệu buổi chạy và bản đồ trong ứng dụng vẫn được giữ nguyên.
+
+## Giao diện Hôm nay và huy hiệu
+
+- Hai ô chuỗi hiển thị chuỗi hiện tại và chuỗi dài nhất của tài khoản đang dùng. Chuỗi dài nhất được tính từ toàn bộ lịch sử đã lưu, chỉ tính ngày có buổi đủ 3 phút, mỗi ngày tính một lần. Đứt chuỗi hiện tại không xóa kỷ lục cũ.
+- Thành tích Tuần và Tháng hiển thị cùng lúc: tổng quãng đường, số buổi, số ngày, thời lượng và buổi có quãng đường dài nhất. Có thể chạm vào buổi tốt nhất hoặc kỷ lục cá nhân để xem chi tiết. Tuần bắt đầu thứ Hai; thống kê bao gồm các buổi đã lưu dưới 3 phút như trước.
+- Nút mặt trăng/mặt trời ở đầu Hôm nay đổi sáng/tối và ghi nhớ lựa chọn trên thiết bị, kể cả khi mở lại ứng dụng. Lần đầu dùng theo chế độ hệ thống. Màu nền, chữ, thẻ, lịch, hồ sơ và tổng kết dùng chung bảng màu.
+- Huy hiệu từ Phantom trở lên có viền ánh kim và ba sao sáng nhẹ, màu riêng cho từng rank. Chỉ huy hiệu đã mở mới chuyển động. Tắt hoạt ảnh trong cài đặt Android sẽ giữ huy hiệu tĩnh; demo hỗ trợ `prefers-reduced-motion`.
+- Demo có cùng bố cục và nút giao diện, lưu lựa chọn sáng/tối trong trình duyệt. Demo vẫn dùng quy tắc XP/chuỗi cũ đã mô tả ở trên; thay đổi này không đổi điều kiện XP, cấp hay dữ liệu lịch sử Android.

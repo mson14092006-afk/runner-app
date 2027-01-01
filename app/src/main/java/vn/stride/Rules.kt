@@ -47,6 +47,19 @@ fun streak(days: Set<LocalDate>, today: LocalDate): Int {
     return count
 }
 
+/** Every qualifying date counts once, even when several runs were saved that day. */
+fun longestStreak(days: Set<LocalDate>): Int {
+    var longest = 0
+    var current = 0
+    var previous: LocalDate? = null
+    for (day in days.sorted()) {
+        current = if (previous?.plusDays(1) == day) current + 1 else 1
+        longest = max(longest, current)
+        previous = day
+    }
+    return longest
+}
+
 data class Fix(val lat: Double, val lon: Double, val time: Long, val error: Float) {
     fun distance(other: Fix): Double {
         val y = Math.toRadians(lat - other.lat)

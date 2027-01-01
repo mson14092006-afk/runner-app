@@ -17,8 +17,8 @@ class UiTest {
     @Test fun tabs() {
         compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
 
-        compose.onNodeWithText("Chưa có buổi chạy nào").assertIsDisplayed()
-        compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
+        compose.onNodeWithText("Chưa có buổi chạy nào").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Bắt đầu chạy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Lịch").performClick()
         compose.onNodeWithContentDescription("Tháng trước").performClick()
         compose.onNodeWithContentDescription("Tháng sau").performClick()
@@ -28,12 +28,12 @@ class UiTest {
         compose.onAllNodesWithText("Newbie")[0].assertIsDisplayed()
         compose.onNodeWithText("Eternal I").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Hôm nay").performClick()
-        compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
+        compose.onNodeWithText("Bắt đầu chạy").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun reminderAndPeriod() {
         compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
-        compose.onNodeWithText("Tháng").performScrollTo().performClick()
+        compose.onNodeWithText("Tốt nhất tuần").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Tốt nhất tháng").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Nhắc chạy").performScrollTo().performClick()
         compose.onNode(isToggleable() and hasClickAction() and
@@ -46,6 +46,17 @@ class UiTest {
         compose.onNodeWithText("Hủy").performClick()
         compose.onNodeWithText("06:30").assertExists()
         compose.onNodeWithText("T2, T3, T4, T6").assertExists()
+    }
+
+    @Test fun themeChoiceSurvivesActivityRecreation() {
+        compose.onNodeWithText("Tiếp tục với tư cách khách").performClick()
+        compose.onNodeWithText("Chuỗi dài nhất").assertExists()
+        compose.onNodeWithContentDescription("Chuyển sang chế độ tối").performClick()
+        compose.onNodeWithContentDescription("Chuyển sang chế độ sáng").assertExists()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithContentDescription("Chuyển sang chế độ sáng").assertExists()
+        compose.onNodeWithContentDescription("Chuyển sang chế độ sáng").performClick()
+        compose.onNodeWithContentDescription("Chuyển sang chế độ tối").assertExists()
     }
 
     @Test fun eachRecordOpensItsOwnRun() {
@@ -61,7 +72,6 @@ class UiTest {
             }
         }
         compose.onNodeWithText("Tốt nhất tuần").performClick()
-        compose.onNodeWithText("Tháng").performClick()
         compose.onNodeWithText("Tốt nhất tháng").performClick()
         compose.onNodeWithText("Kỷ lục cá nhân").performClick()
         compose.onNodeWithText("Thêm tiện ích vào màn hình chính").assertExists()
@@ -91,7 +101,7 @@ class UiTest {
         compose.onNodeWithText("Lịch chạy").assertIsDisplayed()
         val activity=compose.activity
         compose.runOnIdle { activity.onNewIntent(activity.widgetIntent()) }
-        compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
+        compose.onNodeWithText("Bắt đầu chạy").performScrollTo().assertIsDisplayed()
         Assert.assertNull(Tracker.live.value)
     }
 
@@ -114,7 +124,7 @@ class UiTest {
             Tracker.live.value=sample.copy(result=Run("one",1,"2026-12-14",720000,2000.0,40))
             compose.onNodeWithText("+40 XP").assertIsDisplayed()
             compose.onNodeWithText("Về trang chủ").performClick()
-            compose.onNodeWithText("Bắt đầu chạy").assertIsDisplayed()
+            compose.onNodeWithText("Bắt đầu chạy").performScrollTo().assertIsDisplayed()
         } finally {
             Tracker.live.value=null
         }
